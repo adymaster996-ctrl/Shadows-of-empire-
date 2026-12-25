@@ -56,6 +56,26 @@ box(b.x+x,b.h*.55,b.z+b.d/2+.08,.22,b.h*.9,.22,darkStone);
 box(b.x+x,b.h+.12,b.z+b.d/2+.08,.42,.22,.42,gold);
 }
 }
+
+// Mid-poly facade trims, stone courses, recessed windows and roof structures.
+function addMidPolyDetails(b){
+const front=b.z+b.d/2+.11;
+for(let row=0;row<Math.max(2,Math.floor(b.h/2.2));row++){
+let y=.9+row*1.75;
+for(let col=-1;col<=1;col++){
+let x=b.x+col*b.w*.23;
+box(x,y,front,.86,.92,.1,[.12,.23,.25]);
+box(x,y+.49,front-.04,1.02,.12,.18,[.83,.68,.43]);
+box(x,y-.49,front-.04,1.02,.12,.18,[.62,.49,.34]);
+box(x-.49,y,front-.03,.1,1.04,.16,[.62,.49,.34]);
+box(x+.49,y,front-.03,.1,1.04,.16,[.62,.49,.34]);
+}
+}
+box(b.x,b.h*.28,b.z+b.d/2+.18,b.w*.82,.16,.18,[.63,.49,.34]);
+box(b.x,b.h*.78,b.z+b.d/2+.18,b.w*.82,.14,.18,[.86,.72,.5]);
+box(b.x,b.h+.52,b.z,b.w*.48,.32,b.d*.42,[.66,.54,.4]);
+for(let side of [-1,1])box(b.x+side*b.w*.48,b.h*.54,b.z+b.d*.51,.18,b.h*1.02,.2,[.68,.56,.42]);
+}
 function palm(x,z){box(x,1.8,z,.28,3.6,.28,[.37,.24,.13]);for(let i=0;i<8;i++){let a=i*Math.PI/4;box(x+Math.cos(a)*1.05,3.65,z+Math.sin(a)*1.05,2.05,.13,.38,[.16,.31,.17]);box(x+Math.cos(a)*.55,3.76,z+Math.sin(a)*.55,.22,.12,.22,[.35,.48,.22])}} 
 function column(x,z,h=3){box(x,h/2,z,.42,h,.42,[.77,.68,.53]);box(x,h+.12,z,.78,.24,.78,gold);box(x,.12,z,.72,.24,.72,darkStone)}
 function streetLamp(x,z){box(x,1.7,z,.12,3.4,.12,roof);box(x,3.35,z,.65,.16,.65,gold);box(x,3.62,z,.38,.45,.38,[.82,.62,.29]);box(x,3.88,z,.55,.12,.55,roof)}
@@ -99,7 +119,7 @@ pbox(.37,1.31+bob,.02,.13,.32,.15,[.58,.37,.2]);
 function world(){gl.clearColor(.57,.72,.75,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);const dist=10,cam=[player.x+Math.sin(cameraYaw)*dist,4.2+cameraPitch*7,player.z+Math.cos(cameraYaw)*dist],target=[player.x,1.05+player.jump,player.z];vp=mul(perspective(1.02,canvas.width/canvas.height,.1,260),lookAt(cam,target));
 box(0,-.35,-55,88,.7,220,sand);box(0,-.01,-55,9,.12,205,[.58,.45,.31]);box(0,.04,-55,6.4,.1,205,[.68,.56,.42]);
 for(let z=-150;z<42;z+=8){box(-5.3,.06,z,.18,.12,.18,gold);box(5.3,.06,z,.18,.12,.18,gold)}
-buildings.forEach(drawBuilding);
+buildings.forEach(b=>{drawBuilding(b);addMidPolyDetails(b)});
 for(let z=-145;z<38;z+=12){palm(-10,z);palm(10,z+4)}
 market(-3.1,-4);market(3.2,-17);awning(-3.1,-5.3,[.68,.22,.15]);awning(3.2,-18.3,[.16,.34,.39]);
 for(let z=-82;z<12;z+=5){box(-2.7,.22,z,.55,.44,.55,[.43,.27,.15]);box(2.7,.22,z+2,.48,.44,.48,[.54,.34,.19]);box(-2.7,.47,z,.62,.08,.62,gold)}
@@ -132,7 +152,21 @@ box(0,-.12,-163,92,.25,24,[.18,.43,.53]);box(0,.18,-150,70,.5,2.2,[.62,.53,.4]);
 drawPerson();
 }
 function say(s){toast.textContent=s;toast.style.display='block';clearTimeout(say.timer);say.timer=setTimeout(()=>toast.style.display='none',2200)}
-function update(dt){let forward=(keys.w||keys.ArrowUp?1:0)-(keys.s||keys.ArrowDown?1:0);let side=(keys.d||keys.ArrowRight?1:0)-(keys.a||keys.ArrowLeft?1:0);let len=Math.hypot(forward,side);if(len>1){forward/=len;side/=len}if(len>.08){let speed=(running||keys.Shift?7:4.1)*dt,sy=Math.sin(cameraYaw),cy=Math.cos(cameraYaw),dx=(side*cy-forward*sy),dz=(-side*sy-forward*cy);player.angle=Math.atan2(-dx,-dz);player.x+=dx*speed;player.z+=dz*speed;walk+=dt*(running||keys.Shift?14:9)}player.x=Math.max(-35,Math.min(35,player.x));player.z=Math.max(-155,Math.min(42,player.z));player.vy-=5.8*dt;player.jump=Math.max(0,player.jump+player.vy*dt);if(player.jump===0)player.vy=0;if(!finished&&Math.hypot(player.x,player.z+23)<2.5){finished=true;mission.innerHTML='<b>CHAPTER I COMPLETE</b><br>You found the hidden viewpoint.';try{localStorage.setItem('soe_chapter1','1')}catch(e){}say('The viewpoint is yours. Chapter I complete!')}}
+function update(dt){
+let turn=(keys.a||keys.ArrowLeft?1:0)-(keys.d||keys.ArrowRight?1:0);
+let forward=(keys.w||keys.ArrowUp?1:0)-(keys.s||keys.ArrowDown?1:0);
+player.angle+=turn*2.65*dt;
+if(Math.abs(forward)>.05){
+let speed=(running||keys.Shift?7:4.1)*dt;
+let direction=forward>0?1:-1;
+player.x+=-Math.sin(player.angle)*speed*direction;
+player.z+=-Math.cos(player.angle)*speed*direction;
+walk+=dt*(running||keys.Shift?14:9);
+}
+player.x=Math.max(-35,Math.min(35,player.x));player.z=Math.max(-155,Math.min(42,player.z));
+player.vy-=5.8*dt;player.jump=Math.max(0,player.jump+player.vy*dt);if(player.jump===0)player.vy=0;
+if(!finished&&Math.hypot(player.x,player.z+23)<2.5){finished=true;mission.innerHTML='<b>CHAPTER I COMPLETE</b><br>You found the hidden viewpoint.';try{localStorage.setItem('soe_chapter1','1')}catch(e){}say('The viewpoint is yours. Chapter I complete!')}
+}
 function loop(now){if(!started)return;let dt=Math.min(.04,(now-last)/1000||.016);last=now;time+=dt;update(dt);world();requestAnimationFrame(loop)}
 document.getElementById('start').onclick=()=>{menu.style.display='none';if(!started){started=true;last=performance.now();requestAnimationFrame(loop)}};
 function action(a){if(a==='jump'&&player.jump===0){player.vy=5.5}if(a==='run'){running=true;clearTimeout(action.timer);action.timer=setTimeout(()=>running=false,850)}if(a==='interact'){if(Math.hypot(player.x,player.z+23)<4){finished=true;mission.innerHTML='<b>CHAPTER I COMPLETE</b><br>You found the hidden viewpoint.';say('A new path opens beyond Alexandria.')}else say('Explore the main street and find the golden viewpoint.')}}
