@@ -29,7 +29,38 @@ function lookAt(e,t){let z=unit([e[0]-t[0],e[1]-t[1],e[2]-t[2]]),x=unit([z[2],0,
 function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}function unit(v){let l=Math.hypot(...v)||1;return v.map(n=>n/l)}
 function model(x,y,z,sx,sy,sz){return new Float32Array([sx,0,0,0,0,sy,0,0,0,0,sz,0,x,y,z,1])}
 let vp;
-function box(x,y,z,sx,sy,sz,color,isWater=0){const m=model(x,y,z,sx,sy,sz);gl.uniformMatrix4fv(mLoc,false,mul(vp,m));gl.uniform3fv(cLoc,color);gl.drawArrays(gl.TRIANGLES,0,36)}
+let collectingStatic=false,worldReady=false;
+const staticBatches=new Map(),staticGpu=[];
+function box(x,y,z,sx,sy,sz,color,isWater=0){
+ if(collectingStatic){
+  const key=color.join(',');
+  let batch=staticBatches.get(key);
+  if(!batch){batch={color:Array.from(color),positions:[],normals:[]};staticBatches.set(key,batch);}
+  for(let i=0;i<36;i++){
+   const j=i*3;
+   batch.positions.push(vertices[j]*sx+x,vertices[j+1]*sy+y,vertices[j+2]*sz+z);
+   batch.normals.push(normalData[j],normalData[j+1],normalData[j+2]);
+  }
+  return;
+ }
+ const m=model(x,y,z,sx,sy,sz);gl.uniformMatrix4fv(mLoc,false,mul(vp,m));gl.uniform3fv(cLoc,color);gl.drawArrays(gl.TRIANGLES,0,36)
+}
+function uploadStaticWorld(){
+ for(const b of staticBatches.values()){
+  const positionBuffer=gl.createBuffer(),normalBuffer=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,positionBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(b.positions),gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER,normalBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(b.normals),gl.STATIC_DRAW);
+  staticGpu.push({color:b.color,count:b.positions.length/3,positionBuffer,normalBuffer});
+ }
+ staticBatches.clear();
+}
+function renderStaticWorld(){
+ for(const b of staticGpu){
+  gl.bindBuffer(gl.ARRAY_BUFFER,b.positionBuffer);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ARRAY_BUFFER,b.normalBuffer);gl.vertexAttribPointer(nLoc,3,gl.FLOAT,false,0,0);
+  gl.uniformMatrix4fv(mLoc,false,vp);gl.uniform3fv(cLoc,b.color);gl.drawArrays(gl.TRIANGLES,0,b.count);
+ }
+}
 function pbox(x,y,z,sx,sy,sz,color){const a=player.angle,c=Math.cos(a),q=Math.sin(a),m=new Float32Array([c*sx,0,-q*sx,0,0,sy,0,0,q*sz,0,c*sz,0,player.x+c*x+q*z, y+player.jump,player.z-q*x+c*z,1]);gl.uniformMatrix4fv(mLoc,false,mul(vp,m));gl.uniform3fv(cLoc,color);gl.drawArrays(gl.TRIANGLES,0,36)}
 function resize(){const d=Math.min(devicePixelRatio||1,.62);canvas.width=Math.max(320,Math.floor(innerWidth*d));canvas.height=Math.max(240,Math.floor(innerHeight*d));gl.viewport(0,0,canvas.width,canvas.height)}addEventListener('resize',resize);resize();
 const sand=[.72,.60,.43],stone=[.79,.69,.54],darkStone=[.43,.32,.23],roof=[.36,.25,.18],teal=[.18,.36,.37],cloth=[.12,.20,.27],gold=[.91,.68,.29],bronze=[.78,.56,.25];
@@ -120,6 +151,7 @@ pbox(-.37,1.31+bob,.02,.13,.32,.15,[.58,.37,.2]);
 pbox(.37,1.31+bob,.02,.13,.32,.15,[.58,.37,.2]);
 }
 function world(){gl.clearColor(.61,.75,.77,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);const dist=10,cam=[player.x+Math.sin(cameraYaw)*dist,3.5+cameraPitch*6,player.z+Math.cos(cameraYaw)*dist],target=[player.x,1.05+player.jump,player.z];vp=mul(perspective(1.02,canvas.width/canvas.height,.1,260),lookAt(cam,target));
+if(worldReady){renderStaticWorld();drawPerson();return;}collectingStatic=true;
 box(0,-.35,-55,88,.7,220,sand);box(0,-.01,-55,9,.12,205,[.58,.45,.31]);box(0,.04,-55,6.4,.1,205,[.68,.56,.42]);
 // Surrounding mainland: broad terrain beyond the city walls on both sides and behind.
 box(0,-.72,-70,230,.55,330,[.62,.54,.39]);
@@ -204,6 +236,7 @@ box(0,-.12,-163,92,.25,24,[.18,.43,.53]);box(0,.18,-150,70,.5,2.2,[.62,.53,.4]);
  box(-20,.25,-158,2,.5,18,[.58,.49,.37]);box(20,.25,-158,2,.5,18,[.58,.49,.37]);
  for(let x of [-25,-12,10,25])ship(x,-164, x%2?0.75:1);
  rockyCoast();
+collectingStatic=false;uploadStaticWorld();worldReady=true;renderStaticWorld();
 drawPerson();
 }
 function say(s){toast.textContent=s;toast.style.display='block';clearTimeout(say.timer);say.timer=setTimeout(()=>toast.style.display='none',2200)}
