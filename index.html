@@ -115,6 +115,7 @@ const torsoMesh=buildRingMesh([[-.5,.27,.22],[-.28,.31,.2],[.08,.39,.22],[.38,.4
 const limbMesh=buildRingMesh([[-.5,.16,.15],[.5,.115,.12]],8);
 const headMesh=buildHeadMesh();
 const hoodMesh=buildRingMesh([[0,.24,.22],[.16,.23,.22],[.34,.15,.17],[.43,.035,.04]],9,false);
+const capeMesh=buildCapeMesh();
 const meshBuffers=new Map();
 function pmesh(mesh,x,y,z,sx,sy,sz,color,rz=0){
  let pair=meshBuffers.get(mesh);if(!pair){pair={p:gl.createBuffer(),n:gl.createBuffer()};gl.bindBuffer(gl.ARRAY_BUFFER,pair.p);gl.bufferData(gl.ARRAY_BUFFER,mesh.positions,gl.STATIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,pair.n);gl.bufferData(gl.ARRAY_BUFFER,mesh.normals,gl.STATIC_DRAW);meshBuffers.set(mesh,pair);}
@@ -195,8 +196,8 @@ pbox(0,.47+bob,-.25,.8,.12,.08,bronze);
 pbox(-.12,.49+bob,-.3,.08,.13,.08,dark);
 // Hooded shoulder mantle and rear cloak give the silhouette a distinct adventurer profile.
 pbox(0,1.08+bob,.22,.88,.92,.18,clothLight);
-pbox(0,.79+bob,.38+cloakWave,.78,1.28,.12,tunic);
-pbox(0,.18+bob,.43+cloakWave*2,.88,.32,.1,clothLight);
+pmesh(capeMesh,0,.79+bob,.25+cloakWave,.96,1,1,tunic,Math.sin(walk*1.7)*.035);
+pbox(0,.18+bob,.43+cloakWave*2,.72,.10,.08,clothLight);
 pbox(-.34,.92+bob,.31,.12,.8,.12,trim);
 pbox(.34,.92+bob,.31,.12,.8,.12,trim);
 // Legs, knee guards and boots.
@@ -204,17 +205,17 @@ pmesh(limbMesh,-.2,.18+step,-.03,.29,.62,.32,[.13,.16,.2],-gait*.48);
 pmesh(limbMesh,.2,.18-step,.03,.29,.62,.32,[.13,.16,.2],gait*.48);
 pbox(-.2,.035+step,-.08,.32,.14,.42,dark,-gait*.48);
 pbox(.2,.035-step,-.08,.32,.14,.42,dark,gait*.48);
-pbox(-.2,.34+step,-.2,.28,.18,.12,leather);
-pbox(.2,.34-step,-.2,.28,.18,.12,leather);
+pmesh(limbMesh,-.2,.34+step,-.2,.31,.2,.14,leather,-gait*.48);
+pmesh(limbMesh,.2,.34-step,-.2,.31,.2,.14,leather,gait*.48);
 // Arms, layered bracers and shoulder guards.
-pbox(-.43,1.02+bob,-.02,.22,.68,.26,tunic);
-pbox(.43,1.02+bob,-.02,.22,.68,.26,tunic);
+pmesh(limbMesh,-.43,1.02+bob,-.02,.27,.72,.27,tunic,-arm*.22);
+pmesh(limbMesh,.43,1.02+bob,-.02,.27,.72,.27,tunic,arm*.22);
 pmesh(limbMesh,-.45,.68+arm*.32-jumpPose*.12,-.1,.22,.56,.23,skin,-arm*.72-jumpPose*.65);
 pmesh(limbMesh,.45,.68-arm*.32-jumpPose*.12,-.1,.22,.56,.23,skin,arm*.72+jumpPose*.65);
 pbox(-.45,.4+arm*.32,-.12,.22,.16,.24,leather,-arm*.72-jumpPose*.65);
 pbox(.45,.4-arm*.32,-.12,.22,.16,.24,leather,arm*.72+jumpPose*.65);
-pbox(-.43,1.32+bob,-.02,.34,.22,.32,clothLight);
-pbox(.43,1.32+bob,-.02,.34,.22,.32,clothLight);
+pmesh(limbMesh,-.43,1.32+bob,-.02,.32,.22,.32,clothLight);
+pmesh(limbMesh,.43,1.32+bob,-.02,.32,.22,.32,clothLight);
 // Hood and face shadow: no copied character design or insignia.
 pmesh(headMesh,0,1.68+bob,0,.48,.52,.46,skin);
 pmesh(hoodMesh,0,1.68+bob,.015,.58,.62,.55,dark);
