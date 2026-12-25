@@ -66,7 +66,7 @@ function resize(){const d=Math.min(devicePixelRatio||1,.62);canvas.width=Math.ma
 const sand=[.72,.60,.43],stone=[.79,.69,.54],darkStone=[.43,.32,.23],roof=[.36,.25,.18],teal=[.18,.36,.37],cloth=[.12,.20,.27],gold=[.91,.68,.29],bronze=[.78,.56,.25];
 const player={x:-9,z:-12,jump:0,vy:0,angle:0,climbing:false,climbY:0},keys={},stickMove={x:0,y:0};let running=false,started=false,finished=false,last=0,time=0,walk=0,cameraYaw=.55,cameraPitch=.28;
 const buildings=[];
-for(let z=-135;z<=27;z+=18){buildings.push({x:-15,z,w:8.2,d:7,h:5.5+(Math.abs(z)%4)*.85});buildings.push({x:15,z:z-2,w:8.2,d:7,h:5.8+(Math.abs(z+1)%4)*.8});if(z%36===0){buildings.push({x:-25,z:z-3,w:7.2,d:7.2,h:6.2});buildings.push({x:25,z:z+2,w:7.2,d:7.2,h:6.0)}}}
+for(let z=-135;z<=27;z+=18){buildings.push({x:-15,z,w:8.2,d:7,h:5.5+(Math.abs(z)%4)*.85});buildings.push({x:15,z:z-2,w:8.2,d:7,h:5.8+(Math.abs(z+1)%4)*.8});if(z%36===0){buildings.push({x:-25,z:z-3,w:7.2,d:7.2,h:6.2});buildings.push({x:25,z:z+2,w:7.2,d:7.2,h:6.0});}}
 function drawBuilding(b){
 box(b.x,b.h/2,b.z,b.w,b.h,b.d,stone);
 // Layered cornices and roof parapets give the houses a more authored, less blocky silhouette.
