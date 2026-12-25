@@ -115,6 +115,19 @@ const torsoMesh=buildRingMesh([[-.5,.27,.22],[-.28,.31,.2],[.08,.39,.22],[.38,.4
 const limbMesh=buildRingMesh([[-.5,.16,.15],[.5,.115,.12]],8);
 const headMesh=buildHeadMesh();
 const hoodMesh=buildRingMesh([[0,.24,.22],[.16,.23,.22],[.34,.15,.17],[.43,.035,.04]],9,false);
+function buildCapeMesh(){
+ const positions=[],normals=[],rows=7,cols=8;
+ const point=(r,c)=>{const v=r/rows,u=c/cols,w=.34+.22*v;return [(u*2-1)*w,-.68+v*1.22,.12+.24*v*v+.035*Math.cos(c*Math.PI)*v];};
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+  const a=point(r,c),b=point(r,c+1),d=point(r+1,c),e=point(r+1,c+1);
+  for(const tri of [[a,d,b],[b,d,e]]){
+   const u=tri[1].map((v,i)=>v-tri[0][i]),v=tri[2].map((v,i)=>v-tri[0][i]);
+   let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n)||1;n=n.map(k=>k/l);
+   for(const p of tri){positions.push(...p);normals.push(...n);}
+  }
+ }
+ return {positions:new Float32Array(positions),normals:new Float32Array(normals),count:positions.length/3};
+}
 const capeMesh=buildCapeMesh();
 const meshBuffers=new Map();
 function pmesh(mesh,x,y,z,sx,sy,sz,color,rz=0){
