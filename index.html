@@ -33,7 +33,7 @@ function box(x,y,z,sx,sy,sz,color){gl.uniformMatrix4fv(mLoc,false,mul(vp,model(x
 function pbox(x,y,z,sx,sy,sz,color){const a=player.angle,c=Math.cos(a),q=Math.sin(a),m=new Float32Array([c*sx,0,-q*sx,0,0,sy,0,0,q*sz,0,c*sz,0,player.x+c*x+q*z, y+player.jump,player.z-q*x+c*z,1]);gl.uniformMatrix4fv(mLoc,false,mul(vp,m));gl.uniform3fv(cLoc,color);gl.drawArrays(gl.TRIANGLES,0,36)}
 function resize(){const d=Math.min(devicePixelRatio||1,.85);canvas.width=Math.max(320,Math.floor(innerWidth*d));canvas.height=Math.max(240,Math.floor(innerHeight*d));gl.viewport(0,0,canvas.width,canvas.height)}addEventListener('resize',resize);resize();
 const sand=[.72,.60,.43],stone=[.79,.69,.54],darkStone=[.43,.32,.23],roof=[.36,.25,.18],teal=[.18,.36,.37],cloth=[.12,.20,.27],gold=[.91,.68,.29];
-const player={x:0,z:11,jump:0,vy:0,angle:0},keys={},stickMove={x:0,y:0};let running=false,started=false,finished=false,last=0,time=0,walk=0,cameraYaw=.55,cameraPitch=.28;
+const player={x:0,z:-12,jump:0,vy:0,angle:0,climbing:false,climbY:0},keys={},stickMove={x:0,y:0};let running=false,started=false,finished=false,last=0,time=0,walk=0,cameraYaw=.55,cameraPitch=.28;
 const buildings=[];
 for(let z=-150;z<=35;z+=9){buildings.push({x:-15,z,w:9,d:7,h:5+(Math.abs(z)%3)*.8});buildings.push({x:15,z:z-2,w:9,d:7,h:5.5+(Math.abs(z+1)%3)*.7});if(z%27===0){buildings.push({x:-30,z:z-3,w:8,d:8,h:6.2});buildings.push({x:30,z:z+2,w:8,d:8,h:5.8})}}
 function drawBuilding(b){
@@ -116,7 +116,7 @@ pbox(0,1.48+bob,-.03,.54,.12,.48,bronze);
 pbox(-.37,1.31+bob,.02,.13,.32,.15,[.58,.37,.2]);
 pbox(.37,1.31+bob,.02,.13,.32,.15,[.58,.37,.2]);
 }
-function world(){gl.clearColor(.57,.72,.75,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);const dist=10,cam=[player.x+Math.sin(cameraYaw)*dist,4.2+cameraPitch*7,player.z+Math.cos(cameraYaw)*dist],target=[player.x,1.05+player.jump,player.z];vp=mul(perspective(1.02,canvas.width/canvas.height,.1,260),lookAt(cam,target));
+function world(){gl.clearColor(.57,.72,.75,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);const dist=10,cam=[player.x+Math.sin(cameraYaw)*dist,3.5+cameraPitch*6,player.z+Math.cos(cameraYaw)*dist],target=[player.x,1.05+player.jump,player.z];vp=mul(perspective(1.02,canvas.width/canvas.height,.1,260),lookAt(cam,target));
 box(0,-.35,-55,88,.7,220,sand);box(0,-.01,-55,9,.12,205,[.58,.45,.31]);box(0,.04,-55,6.4,.1,205,[.68,.56,.42]);
 // Surrounding mainland: broad terrain beyond the city walls on both sides and behind.
 box(0,-.72,-70,230,.55,330,[.62,.54,.39]);
@@ -168,8 +168,20 @@ for(let z=-145;z<38;z+=8){box(-20,.55,z,1.2,1.1,1.2,darkStone);box(20,.55,z,1.2,
 // distant city wall and lookout marker
 box(0,2.5,-145,54,5,1.1,[.61,.48,.34]);for(let x=-25;x<=25;x+=5)box(x,5.35,-145,1.2,.8,1.3,gold);
 box(0,.12,-23,3,.24,3,darkStone);box(0,1.1,-23,1.7,2,1.7,gold);box(0,2.4,-23,.65,.65,.65,[1,.82,.38]);
-// Expanded eastern and western districts, cross streets and the distant harbour.
-for(let z=-126;z<25;z+=30){box(0,.02,z,66,.12,.9,[.54,.41,.29]);for(let x of [-27,27]){box(x,.45,z,5,.9,5,stone);box(x,1.05,z,5.3,.2,5.3,roof)}}
+// A connected street grid: the broad central avenue plus cross-streets linking every district.
+for(let z=-138;z<=24;z+=27){
+  box(0,.015,z,76,.16,5.8,[.56,.44,.32]);
+  box(0,.11,z,70,.08,4.5,[.69,.57,.42]);
+  for(let x of [-35,-25,25,35]){box(x,.19,z,1.1,.25,6.2,[.77,.67,.51]);}
+}
+for(let x of [-30,-20,-10,10,20,30]){
+  box(x,.02,-56,4.8,.14,190,[.57,.45,.33]);
+  box(x,.105,-56,3.6,.08,184,[.7,.59,.44]);
+}
+for(let z=-135;z<20;z+=18){
+  box(-7.5,.06,z,1.2,.12,3.8,[.78,.68,.52]);
+  box(7.5,.06,z,1.2,.12,3.8,[.78,.68,.52]);
+}
 for(let x of [-34,34]){box(x,1.1,-62,5,2.2,5,stone);box(x,2.3,-62,5.4,.25,5.4,gold);box(x,1.1,-92,5,2.2,5,stone)}
 // Harbor water and quay at the far end of the expanded city.
 box(0,-.12,-163,92,.25,24,[.18,.43,.53]);box(0,.18,-150,70,.5,2.2,[.62,.53,.4]);for(let x=-30;x<=30;x+=10){box(x,.7,-150,.45,1,.45,darkStone)}
@@ -190,24 +202,40 @@ box(0,-.12,-163,92,.25,24,[.18,.43,.53]);box(0,.18,-150,70,.5,2.2,[.62,.53,.4]);
 drawPerson();
 }
 function say(s){toast.textContent=s;toast.style.display='block';clearTimeout(say.timer);say.timer=setTimeout(()=>toast.style.display='none',2200)}
+function nearbyBuilding(){
+ let best=null,dist=999;
+ for(const b of buildings){
+  const d=Math.hypot(player.x-b.x,player.z-b.z);
+  if(d<dist){dist=d;best=b;}
+ }
+ return dist<Math.max(best?.w||0,best?.d||0)*.72+1.8?best:null;
+}
 function update(dt){
 let turn=(keys.a||keys.ArrowLeft?1:0)-(keys.d||keys.ArrowRight?1:0);
 let forward=(keys.w||keys.ArrowUp?1:0)-(keys.s||keys.ArrowDown?1:0);
 player.angle+=turn*2.65*dt;
-if(Math.abs(forward)>.05){
-let speed=(running||keys.Shift?7:4.1)*dt;
-let direction=forward>0?1:-1;
-player.x+=-Math.sin(player.angle)*speed*direction;
-player.z+=-Math.cos(player.angle)*speed*direction;
-walk+=dt*(running||keys.Shift?14:9);
+const wall=nearbyBuilding();
+if(player.climbing){
+ if(!wall){player.climbing=false;player.climbY=0;}
+ else{
+  player.climbY=Math.max(0,Math.min(wall.h+.5,player.climbY+forward*2.4*dt));
+  player.jump=player.climbY;
+  if(player.climbY<=0&&forward<0){player.climbing=false;player.jump=0;}
+ }
+}else if(Math.abs(forward)>.05){
+ let speed=(running||keys.Shift?7:4.1)*dt;
+ let direction=forward>0?1:-1;
+ player.x+=-Math.sin(player.angle)*speed*direction;
+ player.z+=-Math.cos(player.angle)*speed*direction;
+ walk+=dt*(running||keys.Shift?14:9);
 }
 player.x=Math.max(-35,Math.min(35,player.x));player.z=Math.max(-155,Math.min(42,player.z));
-player.vy-=5.8*dt;player.jump=Math.max(0,player.jump+player.vy*dt);if(player.jump===0)player.vy=0;
+if(!player.climbing){player.vy-=5.8*dt;player.jump=Math.max(0,player.jump+player.vy*dt);if(player.jump===0)player.vy=0;}
 if(!finished&&Math.hypot(player.x,player.z+23)<2.5){finished=true;mission.innerHTML='<b>CHAPTER I COMPLETE</b><br>You found the hidden viewpoint.';try{localStorage.setItem('soe_chapter1','1')}catch(e){}say('The viewpoint is yours. Chapter I complete!')}
 }
 function loop(now){if(!started)return;let dt=Math.min(.04,(now-last)/1000||.016);last=now;time+=dt;update(dt);world();requestAnimationFrame(loop)}
 menu.style.display='none';started=true;last=performance.now();requestAnimationFrame(loop);
-function action(a){if(a==='jump'&&player.jump===0){player.vy=5.5}if(a==='run'){running=true;clearTimeout(action.timer);action.timer=setTimeout(()=>running=false,850)}if(a==='interact'){if(Math.hypot(player.x,player.z+23)<4){finished=true;mission.innerHTML='<b>CHAPTER I COMPLETE</b><br>You found the hidden viewpoint.';say('A new path opens beyond Alexandria.')}else say('Explore the main street and find the golden viewpoint.')}}
+function action(a){if(a==='jump'&&player.jump===0){player.vy=5.5}if(a==='run'){running=true;clearTimeout(action.timer);action.timer=setTimeout(()=>running=false,850)}if(a==='interact'){const b=nearbyBuilding();if(b&&!player.climbing){player.climbing=true;player.climbY=Math.max(0,player.jump);player.vy=0;say('Climbing! Use ▲ to climb and ▼ to descend.');return}if(player.climbing){player.climbing=false;player.climbY=0;player.jump=0;say('You climbed down.');return}if(Math.hypot(player.x,player.z+23)<4){finished=true;mission.innerHTML='<b>CHAPTER I COMPLETE</b><br>You found the hidden viewpoint.';say('A new path opens beyond Alexandria.')}else say('Explore the main street and find the golden viewpoint.')}}
 document.querySelectorAll('[data-action]').forEach(el=>{el.addEventListener('pointerdown',e=>{e.preventDefault();action(el.dataset.action)})});
 const lookzone=document.getElementById('lookzone');let lookPointer=null,lastLook={x:0,y:0};lookzone.addEventListener('pointerdown',e=>{lookPointer=e.pointerId;lastLook={x:e.clientX,y:e.clientY};lookzone.setPointerCapture(lookPointer)});lookzone.addEventListener('pointermove',e=>{if(e.pointerId!==lookPointer)return;let dx=e.clientX-lastLook.x,dy=e.clientY-lastLook.y;lastLook={x:e.clientX,y:e.clientY};cameraYaw-=dx*.006;cameraPitch=Math.max(-.15,Math.min(.8,cameraPitch+dy*.0035))});function endLook(e){if(e.pointerId===lookPointer)lookPointer=null}lookzone.addEventListener('pointerup',endLook);lookzone.addEventListener('pointercancel',endLook);
 document.querySelectorAll('[data-dir]').forEach(el=>{const key=el.dataset.dir;el.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;try{el.setPointerCapture(e.pointerId)}catch(err){}},{passive:false});const stop=e=>{keys[key]=false};el.addEventListener('pointerup',stop);el.addEventListener('pointercancel',stop);el.addEventListener('lostpointercapture',stop)});addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;keys[e.key]=true;if(e.key===' '&&!e.repeat)action('jump');if(e.key==='e'&&!e.repeat)action('interact')});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;keys[e.key]=false});
