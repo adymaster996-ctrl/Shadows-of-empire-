@@ -33,7 +33,7 @@ function box(x,y,z,sx,sy,sz,color){gl.uniformMatrix4fv(mLoc,false,mul(vp,model(x
 function pbox(x,y,z,sx,sy,sz,color){const a=player.angle,c=Math.cos(a),q=Math.sin(a),m=new Float32Array([c*sx,0,-q*sx,0,0,sy,0,0,q*sz,0,c*sz,0,player.x+c*x+q*z, y+player.jump,player.z-q*x+c*z,1]);gl.uniformMatrix4fv(mLoc,false,mul(vp,m));gl.uniform3fv(cLoc,color);gl.drawArrays(gl.TRIANGLES,0,36)}
 function resize(){const d=Math.min(devicePixelRatio||1,.85);canvas.width=Math.max(320,Math.floor(innerWidth*d));canvas.height=Math.max(240,Math.floor(innerHeight*d));gl.viewport(0,0,canvas.width,canvas.height)}addEventListener('resize',resize);resize();
 const sand=[.72,.60,.43],stone=[.79,.69,.54],darkStone=[.43,.32,.23],roof=[.36,.25,.18],teal=[.18,.36,.37],cloth=[.12,.20,.27],gold=[.91,.68,.29],bronze=[.78,.56,.25];
-const player={x:0,z:-12,jump:0,vy:0,angle:0,climbing:false,climbY:0},keys={},stickMove={x:0,y:0};let running=false,started=false,finished=false,last=0,time=0,walk=0,cameraYaw=.55,cameraPitch=.28;
+const player={x:-9,z:-12,jump:0,vy:0,angle:0,climbing:false,climbY:0},keys={},stickMove={x:0,y:0};let running=false,started=false,finished=false,last=0,time=0,walk=0,cameraYaw=.55,cameraPitch=.28;
 const buildings=[];
 for(let z=-150;z<=35;z+=9){buildings.push({x:-15,z,w:9,d:7,h:5+(Math.abs(z)%3)*.8});buildings.push({x:15,z:z-2,w:9,d:7,h:5.5+(Math.abs(z+1)%3)*.7});if(z%27===0){buildings.push({x:-30,z:z-3,w:8,d:8,h:6.2});buildings.push({x:30,z:z+2,w:8,d:8,h:5.8})}}
 function drawBuilding(b){
