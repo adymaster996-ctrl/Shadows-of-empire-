@@ -16,8 +16,8 @@
 (()=>{'use strict';
 const canvas=document.getElementById('game'),gl=canvas.getContext('webgl',{antialias:false,powerPreference:'low-power'}),menu=document.getElementById('menu'),mission=document.getElementById('mission'),toast=document.getElementById('toast'),stick=document.getElementById('stick');
 if(!gl){document.querySelector('.sub').textContent='This browser does not support WebGL. Try opening the game in Chrome.';document.getElementById('start').disabled=true;return}
-const vertex='attribute vec3 aPos;attribute vec3 aNormal;uniform mat4 uMVP;varying vec3 vNormal;void main(){gl_Position=uMVP*vec4(aPos,1.0);vNormal=aNormal;}';
-const fragment='precision mediump float;uniform vec3 uColor;varying vec3 vNormal;void main(){vec3 n=normalize(vNormal);vec3 light=normalize(vec3(-0.45,0.85,0.35));float diffuse=max(dot(n,light),0.0);float shade=0.48+diffuse*0.58;gl_FragColor=vec4(uColor*shade,1.0);}';
+const vertex='attribute vec3 aPos;attribute vec3 aNormal;uniform mat4 uMVP;varying vec3 vNormal;varying float vFog;void main(){vec4 p=uMVP*vec4(aPos,1.0);gl_Position=p;vNormal=aNormal;vFog=clamp((p.w-35.0)/155.0,0.0,0.72);}';
+const fragment='precision mediump float;uniform vec3 uColor;varying vec3 vNormal;varying float vFog;void main(){vec3 n=normalize(vNormal);vec3 light=normalize(vec3(-0.45,0.85,0.35));float diffuse=max(dot(n,light),0.0);float shade=0.42+diffuse*0.68;vec3 base=uColor*shade;vec3 sky=vec3(0.57,0.72,0.75);gl_FragColor=vec4(mix(base,sky,vFog),1.0);}';
 function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
 const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
 const loc=gl.getAttribLocation(program,'aPos'),nLoc=gl.getAttribLocation(program,'aNormal'),mLoc=gl.getUniformLocation(program,'uMVP'),cLoc=gl.getUniformLocation(program,'uColor');
@@ -30,12 +30,32 @@ function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}function unit(v){let l=Ma
 function model(x,y,z,sx,sy,sz){return new Float32Array([sx,0,0,0,0,sy,0,0,0,0,sz,0,x,y,z,1])}
 let vp;
 function box(x,y,z,sx,sy,sz,color){gl.uniformMatrix4fv(mLoc,false,mul(vp,model(x,y,z,sx,sy,sz)));gl.uniform3fv(cLoc,color);gl.drawArrays(gl.TRIANGLES,0,36)}
+function pbox(x,y,z,sx,sy,sz,color){const a=player.angle,c=Math.cos(a),q=Math.sin(a),m=new Float32Array([c*sx,0,-q*sx,0,0,sy,0,0,q*sz,0,c*sz,0,player.x+c*x+q*z, y+player.jump,player.z-q*x+c*z,1]);gl.uniformMatrix4fv(mLoc,false,mul(vp,m));gl.uniform3fv(cLoc,color);gl.drawArrays(gl.TRIANGLES,0,36)}
 function resize(){const d=Math.min(devicePixelRatio||1,.85);canvas.width=Math.max(320,Math.floor(innerWidth*d));canvas.height=Math.max(240,Math.floor(innerHeight*d));gl.viewport(0,0,canvas.width,canvas.height)}addEventListener('resize',resize);resize();
 const sand=[.72,.60,.43],stone=[.79,.69,.54],darkStone=[.43,.32,.23],roof=[.36,.25,.18],teal=[.18,.36,.37],cloth=[.12,.20,.27],gold=[.91,.68,.29];
 const player={x:0,z:11,jump:0,vy:0,angle:0},keys={},stickMove={x:0,y:0};let running=false,started=false,finished=false,last=0,time=0,walk=0,cameraYaw=.55,cameraPitch=.28;
 const buildings=[];
 for(let z=-150;z<=35;z+=9){buildings.push({x:-15,z,w:9,d:7,h:5+(Math.abs(z)%3)*.8});buildings.push({x:15,z:z-2,w:9,d:7,h:5.5+(Math.abs(z+1)%3)*.7});if(z%27===0){buildings.push({x:-30,z:z-3,w:8,d:8,h:6.2});buildings.push({x:30,z:z+2,w:8,d:8,h:5.8})}}
-function drawBuilding(b){box(b.x,b.h/2,b.z,b.w,b.h,b.d,stone);box(b.x,b.h+.13,b.z,b.w+.35,.26,b.d+.35,roof);box(b.x,b.h*.48,b.z+b.d/2+.02,b.w*.72,b.h*.66,.12,darkStone);for(let x=-1;x<=1;x++){box(b.x+x*b.w*.23,b.h*.47,b.z+b.d/2+.12,.62,b.h*.42,.08,teal);box(b.x+x*b.w*.23,b.h*.7,b.z+b.d/2+.2,.85,.16,.16,gold);box(b.x+x*b.w*.23,b.h*.47,b.z+b.d/2+.27,.12,b.h*.36,.08,[.12,.25,.28])}box(b.x,b.h+.38,b.z,b.w*.34,.45,b.d*.34,sand);box(b.x,b.h*.36,b.z+b.d/2+.1,1.05,b.h*.7,.18,roof);box(b.x,b.h*.72,b.z+b.d/2+.22,1.28,.18,.2,gold);for(let x of [-b.w*.42,b.w*.42]){box(b.x+x,b.h*.55,b.z+b.d/2+.08,.22,b.h*.9,.22,darkStone);box(b.x+x,b.h+.12,b.z+b.d/2+.08,.42,.22,.42,gold)}}
+function drawBuilding(b){
+box(b.x,b.h/2,b.z,b.w,b.h,b.d,stone);
+box(b.x,b.h+.13,b.z,b.w+.35,.26,b.d+.35,roof);
+box(b.x,b.h+.31,b.z,b.w*.72,.12,b.d*.7,darkStone);
+box(b.x,b.h*.48,b.z+b.d/2+.02,b.w*.72,b.h*.66,.12,darkStone);
+for(let x=-1;x<=1;x++){
+const wx=b.x+x*b.w*.23;
+box(wx,b.h*.47,b.z+b.d/2+.12,.68,b.h*.42,.08,teal);
+box(wx,b.h*.7,b.z+b.d/2+.2,.9,.16,.16,gold);
+box(wx,b.h*.47,b.z+b.d/2+.27,.12,b.h*.36,.08,[.12,.25,.28]);
+box(wx,b.h*.25,b.z+b.d/2+.32,.72,.1,.12,bronze);
+}
+box(b.x,b.h+.38,b.z,b.w*.34,.45,b.d*.34,sand);
+box(b.x,b.h*.36,b.z+b.d/2+.1,1.05,b.h*.7,.18,roof);
+box(b.x,b.h*.72,b.z+b.d/2+.22,1.28,.18,.2,gold);
+for(let x of [-b.w*.42,b.w*.42]){
+box(b.x+x,b.h*.55,b.z+b.d/2+.08,.22,b.h*.9,.22,darkStone);
+box(b.x+x,b.h+.12,b.z+b.d/2+.08,.42,.22,.42,gold);
+}
+}
 function palm(x,z){box(x,1.8,z,.28,3.6,.28,[.37,.24,.13]);for(let i=0;i<8;i++){let a=i*Math.PI/4;box(x+Math.cos(a)*1.05,3.65,z+Math.sin(a)*1.05,2.05,.13,.38,[.16,.31,.17]);box(x+Math.cos(a)*.55,3.76,z+Math.sin(a)*.55,.22,.12,.22,[.35,.48,.22])}} 
 function column(x,z,h=3){box(x,h/2,z,.42,h,.42,[.77,.68,.53]);box(x,h+.12,z,.78,.24,.78,gold);box(x,.12,z,.72,.24,.72,darkStone)}
 function streetLamp(x,z){box(x,1.7,z,.12,3.4,.12,roof);box(x,3.35,z,.65,.16,.65,gold);box(x,3.62,z,.38,.45,.38,[.82,.62,.29]);box(x,3.88,z,.55,.12,.55,roof)}
@@ -49,7 +69,33 @@ function amphitheatre(x,z){box(x,.3,z,19,.6,15,darkStone);for(let ring=0;ring<4;
 function aqueduct(){for(let z=-135;z<=-75;z+=10){box(-27,3.8,z,.85,7.6,.85,stone);box(-27,7.7,z,.9,.35,.9,roof)}box(-27,7.3,-105,1,1,65,gold);for(let z=-130;z<-80;z+=10){box(-27,4,z+5,.45,6,.45,[.57,.45,.33])}}
 function ship(x,z,scale=1){box(x,.15,z,5*scale,.45,1.6*scale,[.32,.2,.12]);box(x,.42,z,3.8*scale,.18,1.2*scale,[.65,.48,.28]);box(x,.15,z,.18,4*scale,.18,roof);box(x+.8*scale,1.55*scale,z,1.8*scale,2.3*scale,.12,[.83,.72,.5]);box(x-.4*scale,2.7*scale,z,.2,.2,.2,gold)}
 function rockyCoast(){for(let x=-42;x<=42;x+=7){box(x,.25,-176,6,.7,5,[.42,.4,.34]);box(x+2,.55,-173,3,1.1,3,[.52,.48,.39]);box(x,.2,-149,5,.45,3,[.47,.43,.36])}}
-function drawPerson(){const bob=Math.abs(Math.sin(walk))*0.07,step=Math.sin(walk)*.28;box(player.x,.83+player.jump+bob,player.z,.66,1.2,.42,[.16,.23,.29]);box(player.x,.78+player.jump+bob,player.z-.24,.72,.92,.12,[.56,.31,.16]);box(player.x,.62+player.jump+step,player.z-.02,.23,.72,.25,[.19,.22,.24]);box(player.x,.62+player.jump-step,player.z+.08,.23,.72,.25,[.19,.22,.24]);box(player.x,1.57+player.jump+bob,player.z,.43,.43,.42,[.58,.39,.27]);box(player.x,1.78+player.jump+bob,player.z,.55,.15,.5,[.78,.59,.28]);box(player.x,1.43+player.jump+bob,player.z-.02,.5,.12,.48,[.16,.18,.2]);box(player.x-.39,.98+player.jump,player.z,.18,.72,.2,[.16,.23,.29]);box(player.x+.39,.98+player.jump,player.z,.18,.72,.2,[.16,.23,.29]);box(player.x-.4,.62+player.jump,player.z,.22,.16,.24,[.48,.31,.2]);box(player.x+.4,.62+player.jump,player.z,.22,.16,.24,[.48,.31,.2])}
+function drawPerson(){
+const bob=Math.abs(Math.sin(walk))*.055,step=Math.sin(walk)*.3,arm=Math.sin(walk+Math.PI)*.22;
+const tunic=[.13,.22,.3],leather=[.42,.24,.13],skin=[.62,.42,.29],bronze=[.78,.56,.25],dark=[.09,.13,.17];
+pbox(0,.98+bob,0,.7,1.05,.4,tunic);
+pbox(0,.82+bob,-.225,.72,.82,.12,[.58,.31,.16]);
+pbox(0,.45+bob,-.02,.74,.12,.43,leather);
+pbox(0,.47+bob,-.25,.78,.12,.08,bronze);
+pbox(-.12,.49+bob,-.3,.08,.13,.08,dark);
+pbox(-.2,.18+step,-.03,.25,.55,.29,[.17,.2,.23]);
+pbox(.2,.18-step,.03,.25,.55,.29,[.17,.2,.23]);
+pbox(-.2,-.08+step,-.08,.3,.18,.4,dark);
+pbox(.2,-.08-step,-.08,.3,.18,.4,dark);
+pbox(-.43,1.02+bob,-.02,.2,.68,.24,tunic);
+pbox(.43,1.02+bob,-.02,.2,.68,.24,tunic);
+pbox(-.45,.68+arm,-.1,.18,.5,.2,skin);
+pbox(.45,.68-arm,-.1,.18,.5,.2,skin);
+pbox(-.45,.4+arm,-.12,.2,.13,.22,leather);
+pbox(.45,.4-arm,-.12,.2,.13,.22,leather);
+pbox(0,1.66+bob,0,.43,.47,.4,skin);
+pbox(0,1.91+bob,.015,.49,.17,.46,[.18,.12,.09]);
+pbox(0,1.79+bob,-.19,.48,.12,.12,[.22,.14,.1]);
+pbox(-.12,1.68+bob,-.2,.055,.055,.035,[.08,.08,.07]);
+pbox(.12,1.68+bob,-.2,.055,.055,.035,[.08,.08,.07]);
+pbox(0,1.48+bob,-.03,.54,.12,.48,bronze);
+pbox(-.37,1.31+bob,.02,.13,.32,.15,[.58,.37,.2]);
+pbox(.37,1.31+bob,.02,.13,.32,.15,[.58,.37,.2]);
+}
 function world(){gl.clearColor(.57,.72,.75,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);const dist=10,cam=[player.x+Math.sin(cameraYaw)*dist,4.2+cameraPitch*7,player.z+Math.cos(cameraYaw)*dist],target=[player.x,1.05+player.jump,player.z];vp=mul(perspective(1.02,canvas.width/canvas.height,.1,260),lookAt(cam,target));
 box(0,-.35,-55,88,.7,220,sand);box(0,-.01,-55,9,.12,205,[.58,.45,.31]);box(0,.04,-55,6.4,.1,205,[.68,.56,.42]);
 for(let z=-150;z<42;z+=8){box(-5.3,.06,z,.18,.12,.18,gold);box(5.3,.06,z,.18,.12,.18,gold)}
@@ -86,7 +132,7 @@ box(0,-.12,-163,92,.25,24,[.18,.43,.53]);box(0,.18,-150,70,.5,2.2,[.62,.53,.4]);
 drawPerson();
 }
 function say(s){toast.textContent=s;toast.style.display='block';clearTimeout(say.timer);say.timer=setTimeout(()=>toast.style.display='none',2200)}
-function update(dt){let forward=(keys.w||keys.ArrowUp?1:0)-(keys.s||keys.ArrowDown?1:0);let side=(keys.d||keys.ArrowRight?1:0)-(keys.a||keys.ArrowLeft?1:0);let len=Math.hypot(forward,side);if(len>1){forward/=len;side/=len}if(len>.08){player.angle=Math.atan2(side,forward);let speed=(running||keys.Shift?7:4.1)*dt,sy=Math.sin(cameraYaw),cy=Math.cos(cameraYaw);player.x+=(side*cy-forward*sy)*speed;player.z+=(-side*sy-forward*cy)*speed;walk+=dt*(running||keys.Shift?14:9)}player.x=Math.max(-35,Math.min(35,player.x));player.z=Math.max(-155,Math.min(42,player.z));player.vy-=5.8*dt;player.jump=Math.max(0,player.jump+player.vy*dt);if(player.jump===0)player.vy=0;if(!finished&&Math.hypot(player.x,player.z+23)<2.5){finished=true;mission.innerHTML='<b>CHAPTER I COMPLETE</b><br>You found the hidden viewpoint.';try{localStorage.setItem('soe_chapter1','1')}catch(e){}say('The viewpoint is yours. Chapter I complete!')}}
+function update(dt){let forward=(keys.w||keys.ArrowUp?1:0)-(keys.s||keys.ArrowDown?1:0);let side=(keys.d||keys.ArrowRight?1:0)-(keys.a||keys.ArrowLeft?1:0);let len=Math.hypot(forward,side);if(len>1){forward/=len;side/=len}if(len>.08){let speed=(running||keys.Shift?7:4.1)*dt,sy=Math.sin(cameraYaw),cy=Math.cos(cameraYaw),dx=(side*cy-forward*sy),dz=(-side*sy-forward*cy);player.angle=Math.atan2(-dx,-dz);player.x+=dx*speed;player.z+=dz*speed;walk+=dt*(running||keys.Shift?14:9)}player.x=Math.max(-35,Math.min(35,player.x));player.z=Math.max(-155,Math.min(42,player.z));player.vy-=5.8*dt;player.jump=Math.max(0,player.jump+player.vy*dt);if(player.jump===0)player.vy=0;if(!finished&&Math.hypot(player.x,player.z+23)<2.5){finished=true;mission.innerHTML='<b>CHAPTER I COMPLETE</b><br>You found the hidden viewpoint.';try{localStorage.setItem('soe_chapter1','1')}catch(e){}say('The viewpoint is yours. Chapter I complete!')}}
 function loop(now){if(!started)return;let dt=Math.min(.04,(now-last)/1000||.016);last=now;time+=dt;update(dt);world();requestAnimationFrame(loop)}
 document.getElementById('start').onclick=()=>{menu.style.display='none';if(!started){started=true;last=performance.now();requestAnimationFrame(loop)}};
 function action(a){if(a==='jump'&&player.jump===0){player.vy=5.5}if(a==='run'){running=true;clearTimeout(action.timer);action.timer=setTimeout(()=>running=false,850)}if(a==='interact'){if(Math.hypot(player.x,player.z+23)<4){finished=true;mission.innerHTML='<b>CHAPTER I COMPLETE</b><br>You found the hidden viewpoint.';say('A new path opens beyond Alexandria.')}else say('Explore the main street and find the golden viewpoint.')}}
