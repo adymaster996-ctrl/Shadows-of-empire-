@@ -58,6 +58,22 @@ function gableRoof(b){
  addTriangle(e1,r1,r2,[.43,.22,.14]);addTriangle(e1,r2,e4,[.43,.22,.14]);
  addTriangle(r1,e2,e3,[.57,.31,.19]);addTriangle(r1,e3,r2,[.57,.31,.19]);
  addTriangle(e1,e2,r1,[.64,.39,.23]);addTriangle(e4,r2,e3,[.64,.39,.23]);
+ // Individually shaded terracotta tile courses on both roof slopes.
+ for(let side of [-1,1]){
+  for(let row=0;row<5;row++){
+   const t0=.10+row*.17,t1=t0+.135;
+   for(let col=0;col<7;col++){
+    const za=z-hd+(2*hd/7)*(col+.08),zb=z-hd+(2*hd/7)*(col+.92);
+    const xa=x+side*hw*(1-t0),xb=x+side*hw*(1-t1);
+    const ya=y+rise*t0+.035,yb=y+rise*t1+.035;
+    const p1=[xa,ya,za],p2=[xb,yb,za],p3=[xb,yb,zb],p4=[xa,ya,zb];
+    const tile=(row+col)%2?[.59,.29,.17]:[.67,.35,.20];
+    addTriangle(p1,p2,p3,tile);addTriangle(p1,p3,p4,tile);
+    const seam=[.34,.19,.13];
+    addTriangle([p4[0],p4[1]+.008,p4[2]-.018],[p3[0],p3[1]+.008,p3[2]-.018],[p3[0],p3[1]+.008,p3[2]+.018],seam);
+   }
+  }
+ }
 }
 function uploadStaticWorld(){
  for(const b of staticBatches.values()){
