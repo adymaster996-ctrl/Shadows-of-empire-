@@ -35,7 +35,7 @@ function resize(){const d=Math.min(devicePixelRatio||1,.85);canvas.width=Math.ma
 const sand=[.72,.60,.43],stone=[.79,.69,.54],darkStone=[.43,.32,.23],roof=[.36,.25,.18],teal=[.18,.36,.37],cloth=[.12,.20,.27],gold=[.91,.68,.29],bronze=[.78,.56,.25];
 const player={x:-9,z:-12,jump:0,vy:0,angle:0,climbing:false,climbY:0},keys={},stickMove={x:0,y:0};let running=false,started=false,finished=false,last=0,time=0,walk=0,cameraYaw=.55,cameraPitch=.28;
 const buildings=[];
-for(let z=-150;z<=35;z+=9){buildings.push({x:-15,z,w:9,d:7,h:5+(Math.abs(z)%3)*.8});buildings.push({x:15,z:z-2,w:9,d:7,h:5.5+(Math.abs(z+1)%3)*.7});if(z%27===0){buildings.push({x:-30,z:z-3,w:8,d:8,h:6.2});buildings.push({x:30,z:z+2,w:8,d:8,h:5.8})}}
+for(let z=-150;z<=35;z+=9){buildings.push({x:-15,z,w:8.2,d:7,h:5.5+(Math.abs(z)%4)*.85});buildings.push({x:15,z:z-2,w:8.2,d:7,h:5.8+(Math.abs(z+1)%4)*.8});if(z%27===0){buildings.push({x:-25,z:z-3,w:7.2,d:7.2,h:6.2});buildings.push({x:25,z:z+2,w:7.2,d:7.2,h:6.0)}}}
 function drawBuilding(b){
 box(b.x,b.h/2,b.z,b.w,b.h,b.d,stone);
 box(b.x,b.h+.13,b.z,b.w+.35,.26,b.d+.35,roof);
@@ -60,8 +60,8 @@ box(b.x+x,b.h+.12,b.z+b.d/2+.08,.42,.22,.42,gold);
 // Mid-poly facade trims, stone courses, recessed windows and roof structures.
 function addMidPolyDetails(b){
 const front=b.z+b.d/2+.11;
-for(let row=0;row<Math.max(2,Math.floor(b.h/2.2));row++){
-let y=.9+row*1.75;
+for(let row=0;row<Math.max(2,Math.floor(b.h/1.85));row++){
+let y=.82+row*1.55;
 for(let col=-1;col<=1;col++){
 let x=b.x+col*b.w*.23;
 box(x,y,front,.86,.92,.1,[.12,.23,.25]);
@@ -84,8 +84,8 @@ function fountain(x,z){box(x,.25,z,3.2,.5,3.2,darkStone);box(x,.55,z,2.7,.16,2.7
 function pottery(x,z){box(x,.35,z,.48,.7,.48,[.56,.29,.16]);box(x,.73,z,.28,.12,.28,[.75,.48,.24]);box(x,.06,z,.55,.12,.55,darkStone)}
 function market(x,z){box(x,1.45,z,3.2,.18,2.2,darkStone);box(x,2.65,z,3.5,.16,2.5,[.69,.25,.16]);for(let s of [-1,1])for(let q of [-1,1])box(x+s*1.45,1.35,z+q*.95,.12,2.6,.12,roof);for(let i=0;i<5;i++)box(x-1+i*.5,.95,z+1.18,.36,.42,.35,[.68,.42,.18])}
 
-function temple(x,z){box(x,1.8,z,10,3.6,8,stone);box(x,3.75,z,12,.55,10,roof);box(x,4.15,z,11,.25,9,gold);for(let i=-4;i<=4;i+=2){column(x+i,z+4.2,3.3)}box(x,1.1,z+4.35,2.2,2.2,.35,darkStone);box(x,4.65,z,3,.55,2.2,gold)}
-function amphitheatre(x,z){box(x,.3,z,19,.6,15,darkStone);for(let ring=0;ring<4;ring++){box(x,.65+ring*.42,z,17-ring*2,.28,13-ring*1.6,[.69,.58,.44])}box(x,1.45,z,8,.18,5,[.42,.31,.23]);for(let side of [-1,1])for(let i=0;i<7;i++)box(x+side*(5+i*.65),.55+i*.12,z,.6,.22,10,[.73,.62,.48])}
+function temple(x,z){box(x,1.8,z,10,3.6,8,stone);box(x,3.75,z,12,.55,10,roof);box(x,4.15,z,11,.25,9,gold);for(let i=-5;i<=5;i+=1.65){column(x+i,z+4.2,3.3);column(x+i,z-4.2,3.3)}for(let side of [-1,1])for(let k=-2;k<=2;k+=2)column(x+side*5,z+k,3.1);box(x,1.1,z+4.35,2.2,2.2,.35,darkStone);box(x,4.65,z,3,.55,2.2,gold)}
+function amphitheatre(x,z){box(x,.3,z,19,.6,15,darkStone);for(let ring=0;ring<7;ring++){box(x,.65+ring*.34,z,18-ring*1.5,.28,14-ring*1.15,[.69,.58,.44]);box(x,.83+ring*.34,z,17.8-ring*1.5, .09,13.8-ring*1.15,gold)}box(x,1.45,z,8,.18,5,[.42,.31,.23]);for(let side of [-1,1])for(let i=0;i<9;i++)box(x+side*(4.5+i*.58),.55+i*.1,z,.48,.22,10,[.73,.62,.48])}
 function aqueduct(){for(let z=-135;z<=-75;z+=10){box(-27,3.8,z,.85,7.6,.85,stone);box(-27,7.7,z,.9,.35,.9,roof)}box(-27,7.3,-105,1,1,65,gold);for(let z=-130;z<-80;z+=10){box(-27,4,z+5,.45,6,.45,[.57,.45,.33])}}
 function ship(x,z,scale=1){box(x,.15,z,5*scale,.45,1.6*scale,[.32,.2,.12]);box(x,.42,z,3.8*scale,.18,1.2*scale,[.65,.48,.28]);box(x,.15,z,.18,4*scale,.18,roof);box(x+.8*scale,1.55*scale,z,1.8*scale,2.3*scale,.12,[.83,.72,.5]);box(x-.4*scale,2.7*scale,z,.2,.2,.2,gold)}
 function rockyCoast(){for(let x=-42;x<=42;x+=7){box(x,.25,-176,6,.7,5,[.42,.4,.34]);box(x+2,.55,-173,3,1.1,3,[.52,.48,.39]);box(x,.2,-149,5,.45,3,[.47,.43,.36])}}
@@ -212,7 +212,15 @@ function nearbyBuilding(){
   const gap=Math.hypot(dx,dz);
   if(gap<bestGap){bestGap=gap;best=b;}
  }
- return best&&bestGap<2.8?best:null;
+ return best&&bestGap<3.6?best:null;
+}
+function blockedAt(x,z){
+ const radius=.62;
+ for(const b of buildings){
+  const dx=Math.abs(x-b.x),dz=Math.abs(z-b.z);
+  if(dx < b.w*.5+radius && dz < b.d*.5+radius) return true;
+ }
+ return false;
 }
 function update(dt){
 let turn=(keys.a||keys.ArrowLeft?1:0)-(keys.d||keys.ArrowRight?1:0);
@@ -229,8 +237,11 @@ if(player.climbing){
 }else if(Math.abs(forward)>.05){
  let speed=(running||keys.Shift?7:4.1)*dt;
  let direction=forward>0?1:-1;
- player.x+=-Math.sin(player.angle)*speed*direction;
- player.z+=-Math.cos(player.angle)*speed*direction;
+ const nextX=player.x-Math.sin(player.angle)*speed*direction;
+ const nextZ=player.z-Math.cos(player.angle)*speed*direction;
+ // Solid building footprints: resolve each axis separately so Cassian slides along walls instead of passing through them.
+ if(!blockedAt(nextX,player.z))player.x=nextX;
+ if(!blockedAt(player.x,nextZ))player.z=nextZ;
  walk+=dt*(running||keys.Shift?14:9);
 }
 player.x=Math.max(-35,Math.min(35,player.x));player.z=Math.max(-155,Math.min(42,player.z));
