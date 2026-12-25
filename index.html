@@ -45,6 +45,20 @@ function box(x,y,z,sx,sy,sz,color,isWater=0){
  }
  const m=model(x,y,z,sx,sy,sz);gl.uniformMatrix4fv(mLoc,false,mul(vp,m));gl.uniform3fv(cLoc,color);gl.drawArrays(gl.TRIANGLES,0,36)
 }
+function addTriangle(a,b,c,color){
+ const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+ let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,ln=Math.hypot(nx,ny,nz)||1;nx/=ln;ny/=ln;nz/=ln;
+ const key=color.join(',');let batch=staticBatches.get(key);
+ if(!batch){batch={color:Array.from(color),positions:[],normals:[]};staticBatches.set(key,batch);}
+ for(const p of [a,b,c]){batch.positions.push(p[0],p[1],p[2]);batch.normals.push(nx,ny,nz);}
+}
+function gableRoof(b){
+ const x=b.x,z=b.z,y=b.h+.43,hw=b.w*.56,hd=b.d*.56,rise=Math.min(1.65,b.h*.22);
+ const ridge=y+rise,e1=[x-hw,y,z-hd],e2=[x+hw,y,z-hd],e3=[x+hw,y,z+hd],e4=[x-hw,y,z+hd],r1=[x,ridge,z-hd],r2=[x,ridge,z+hd];
+ addTriangle(e1,r1,r2,[.43,.22,.14]);addTriangle(e1,r2,e4,[.43,.22,.14]);
+ addTriangle(r1,e2,e3,[.57,.31,.19]);addTriangle(r1,e3,r2,[.57,.31,.19]);
+ addTriangle(e1,e2,r1,[.64,.39,.23]);addTriangle(e4,r2,e3,[.64,.39,.23]);
+}
 function uploadStaticWorld(){
  for(const b of staticBatches.values()){
   const positionBuffer=gl.createBuffer(),normalBuffer=gl.createBuffer();
@@ -69,6 +83,7 @@ const buildings=[];
 for(let z=-135;z<=27;z+=18){buildings.push({x:-15,z,w:8.2,d:7,h:5.5+(Math.abs(z)%4)*.85});buildings.push({x:15,z:z-2,w:8.2,d:7,h:5.8+(Math.abs(z+1)%4)*.8});if(z%36===0){buildings.push({x:-25,z:z-3,w:7.2,d:7.2,h:6.2});buildings.push({x:25,z:z+2,w:7.2,d:7.2,h:6.0});}}
 function drawBuilding(b){
 box(b.x,b.h/2,b.z,b.w,b.h,b.d,stone);
+gableRoof(b);
 // Layered cornices and roof parapets give the houses a more authored, less blocky silhouette.
 for(let side of [-1,1]){box(b.x+side*(b.w*.5+.06),b.h*.88,b.z,b.w*.08,.24,b.d+.28,[.67,.56,.43]);box(b.x+side*(b.w*.5-.35),b.h+.28,b.z,b.w*.09,.36,b.d*.9,[.73,.62,.48]);}
 for(let rz=-1;rz<=1;rz+=2)box(b.x,b.h+.25,b.z+rz*(b.d*.5-.18),b.w+.18,.28,.18,[.73,.62,.48]);
