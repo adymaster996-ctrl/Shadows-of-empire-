@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101820"><title>Shadows of Empire — Offline</title>
+<style>
+:root{--gold:#e6b85c;--ink:#101820;--panel:#17232b;--line:#43515a}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#f4f0e7;font-family:system-ui,Arial;touch-action:none}
+#game{display:block;width:100%;height:100%;background:#b7a27c}
+#hud{position:fixed;inset:0;pointer-events:none}
+.top{position:absolute;left:12px;right:12px;top:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.panel{background:#111ccee8;background:rgba(15,25,32,.88);border:1px solid #65717a;border-radius:12px;padding:9px 12px;box-shadow:0 4px 16px #0005}
+#mission{max-width:min(68vw,370px);font-size:12px;line-height:1.35}#mission b{color:var(--gold);display:block;font-size:13px;margin-bottom:3px}
+#stats{font-size:11px;text-align:right;white-space:nowrap}
+#hint{position:absolute;top:88px;left:50%;transform:translateX(-50%);font-size:12px;max-width:90vw;text-align:center}
+#touch{position:absolute;inset:auto 0 12px;display:none;justify-content:space-between;align-items:end;padding:0 16px;pointer-events:none}
+.stick{width:116px;height:116px;border:2px solid #ffffff70;border-radius:50%;background:#18232b99;position:relative;pointer-events:auto;touch-action:none}
+.knob{position:absolute;width:48px;height:48px;border-radius:50%;left:32px;top:32px;background:#e6b85cbb;border:2px solid #fff9;box-shadow:0 2px 8px #0008}
+.actions{display:grid;grid-template-columns:repeat(2,54px);gap:10px;pointer-events:auto}
+.act{width:54px;height:54px;border-radius:50%;border:2px solid #ffffff99;background:#17232be8;color:white;font-weight:800;font-size:20px;box-shadow:0 3px 8px #0008;touch-action:none}
+.act small{display:block;font-size:8px;font-weight:600;margin-top:-2px}.x{color:#65aaff}.sq{color:#e9e9e9}.o{color:#f07878}.tri{color:#8ce0a1}
+#menu{position:fixed;inset:0;background:linear-gradient(130deg,#0d171fef,#17252beF),radial-gradient(circle at 75% 20%,#9b744533,transparent 40%);display:flex;align-items:center;justify-content:center;padding:18px}
+.card{width:min(520px,100%);background:#15232beF;border:1px solid #63717a;border-radius:18px;padding:22px;box-shadow:0 18px 55px #0009}
+h1{font-family:Georgia,serif;letter-spacing:2px;font-size:clamp(25px,6vw,42px);margin:0;color:#f4d18a}
+.sub{color:#c4cbd0;font-size:13px;margin:8px 0 18px;line-height:1.5}
+button{cursor:pointer} .main{width:100%;padding:14px;border:0;border-radius:10px;background:linear-gradient(90deg,#b77d36,#edc979);color:#1b1a17;font-weight:900;font-size:15px}
+.row{display:flex;gap:8px;margin-top:9px}.row button{flex:1;padding:10px;background:#24343e;border:1px solid #65717a;color:#fff;border-radius:9px}
+.note{font-size:11px;color:#aeb9bf;margin-top:14px;line-height:1.5}
+#toast{position:fixed;left:50%;bottom:145px;transform:translateX(-50%);background:#101a22eF;border:1px solid #d5b56d;padding:9px 14px;border-radius:10px;font-size:12px;display:none;max-width:90vw;text-align:center}
+@media (pointer:coarse),(max-width:800px){#touch{display:flex}#hint{top:92px}}
+@media (max-height:480px){.stick{width:90px;height:90px}.knob{left:23px;top:23px;width:40px;height:40px}.act{width:45px;height:45px}.actions{grid-template-columns:repeat(2,45px);gap:6px}#touch{bottom:5px}.top{top:5px}}
+</style></head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div class="top">
+  <div class="panel" id="mission"><b>THE FORGOTTEN ORDER</b>Reach the golden viewpoint. Avoid the patrols.</div>
+  <div class="panel" id="stats">HEALTH ▰▰▰▰<br>FPS — · LOW POWER</div>
+ </div>
+ <div class="panel" id="hint">Move: WASD / left stick · Sprint: Shift / ○ · Jump: Space / × · Interact: E / □</div>
+ <div id="touch">
+  <div class="stick" id="moveStick"><div class="knob"></div></div>
+  <div class="actions">
+   <button class="act tri" data-action="interact">△<small>LOOK</small></button>
+   <button class="act sq" data-action="interact">□<small>USE</small></button>
+   <button class="act x" data-action="jump">×<small>JUMP</small></button>
+   <button class="act o" data-action="sprint">○<small>RUN</small></button>
+  </div>
+ </div>
+</div>
+<div id="toast"></div>
+<div id="menu"><div class="card">
+ <h1>SHADOWS<br>OF EMPIRE</h1><div class="sub">THE FORGOTTEN ORDER · A small, offline adventure<br>Alexandria — Ancient Mediterranean</div>
+ <button class="main" id="start">START ADVENTURE</button>
+ <div class="row"><button id="quality">Graphics: LOW</button><button id="reset">Reset progress</button></div>
+ <div class="note">Built for tablets and low-powered devices. Runs locally with no internet, account, or multiplayer. Progress saves on this device when browser storage is available.</div>
+ </div></div>
+<script>
+(()=>{
+'use strict';
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d',{alpha:false});
+const menu=document.getElementById('menu'),toast=document.getElementById('toast'),stats=document.getElementById('stats');
+let W=800,H=450,dpr=1,quality=0,running=false,last=0,fps=0,frames=0,fpsTime=0;
+const world={w:1900,h:1050},cam={x:0,y:0};
+const player={x:180,y:520,vx:0,vy:0,dir:1,ground:true,jump:0,health:4,seen:false};
+let objective=0,alert=0,elapsed=0;
+const keys={};let stick={x:0,y:0},sprinting=false;
+const buildings=[
+{x:30,y:170,w:250,h:170,c:'#c6a77a',roof:'#8a6246'},
+{x:340,y:80,w:220,h:240,c:'#d2b88b',roof:'#9b704d'},
+{x:650,y:180,w:280,h:190,c:'#c9aa7d',roof:'#876248'},
+{x:1050,y:75,w:260,h:245,c:'#d6bd91',roof:'#916b4d'},
+{x:1450,y:180,w:330,h:190,c:'#c7a77a',roof:'#8b6549'},
+{x:200,y:690,w:270,h:180,c:'#d0b58a',roof:'#90694b'},
+{x:600,y:720,w:250,h:180,c:'#c8a87c',roof:'#8b6247'},
+{x:1030,y:690,w:310,h:190,c:'#d1b78b',roof:'#926d4e'},
+{x:1480,y:700,w:260,h:190,c:'#c7a77a',roof:'#8b6549'}
+];
+const guards=[{x:510,y:530,home:510,range:95,phase:0},{x:1120,y:500,home:1120,range:115,phase:2},{x:1530,y:580,home:1530,range:100,phase:4}];
+function resize(){const scale=quality===0?0.72:quality===1?0.9:1;dpr=Math.min(devicePixelRatio||1,scale);W=innerWidth;H=innerHeight;canvas.width=Math.max(320,Math.floor(W*dpr));canvas.height=Math.max(240,Math.floor(H*dpr));canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+function say(t){toast.textContent=t;toast.style.display='block';clearTimeout(say.timer);say.timer=setTimeout(()=>toast.style.display='none',2200)}
+function save(){try{localStorage.setItem('soe_save',JSON.stringify({objective,player:{x:player.x,y:player.y}}))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem('soe_save')||'null');if(s){objective=Math.min(1,s.objective||0);if(s.player){player.x=s.player.x||180;player.y=s.player.y||520}}}catch(e){}}
+load();
+function drawBuilding(b){ctx.fillStyle='#0002';ctx.fillRect(b.x+10,b.y+14,b.w,b.h);ctx.fillStyle=b.c;ctx.fillRect(b.x,b.y,b.w,b.h);ctx.fillStyle=b.roof;ctx.fillRect(b.x-8,b.y-13,b.w+16,25);ctx.fillStyle='#6e5944';for(let x=b.x+22;x<b.x+b.w-15;x+=48){ctx.fillRect(x,b.y+42,17,31);ctx.fillRect(x,b.y+b.h-48,17,31)}ctx.fillStyle='#e5d0a7';ctx.fillRect(b.x+12,b.y+25,b.w-24,5)}
+function draw(){ctx.fillStyle='#b5a078';ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(-cam.x,-cam.y);
+ // water and quay
+ ctx.fillStyle='#527d83';ctx.fillRect(0,0,world.w,130);ctx.fillStyle='#d8c39a';ctx.fillRect(0,130,world.w,38);
+ ctx.strokeStyle='#ffffff22';ctx.lineWidth=2;for(let x=0;x<world.w;x+=80){ctx.beginPath();ctx.moveTo(x,35+Math.sin(x)*8);ctx.lineTo(x+45,35);ctx.stroke()}
+ // sandy streets
+ ctx.fillStyle='#c5ad82';ctx.fillRect(0,168,world.w,world.h-168);
+ ctx.fillStyle='#b49a70';ctx.fillRect(0,430,world.w,125);ctx.fillRect(0,630,world.w,90);
+ // paving detail at low density
+ if(quality>0){ctx.strokeStyle='#8f795a44';ctx.lineWidth=1;for(let x=0;x<world.w;x+=70){ctx.beginPath();ctx.moveTo(x,170);ctx.lineTo(x,world.h);ctx.stroke()}}
+ buildings.forEach(drawBuilding);
+ // market awnings
+ for(let x=300;x<1700;x+=390){ctx.fillStyle='#8e493b';ctx.fillRect(x,455,105,12);ctx.fillStyle='#e0c18a';ctx.fillRect(x+8,467,88,4)}
+ // palm trees
+ for(let x of [300,600,960,1380,1810]){ctx.fillStyle='#72543b';ctx.fillRect(x,340,9,52);ctx.strokeStyle='#45664b';ctx.lineWidth=7;for(let a=-2;a<=2;a++){ctx.beginPath();ctx.moveTo(x+4,342);ctx.lineTo(x+4+a*15,322+Math.abs(a)*5);ctx.stroke()}}
+ // viewpoint marker
+ const ox=1740,oy=510;ctx.fillStyle='#f5d16e';ctx.beginPath();ctx.arc(ox,oy,18+Math.sin(elapsed*3)*3,0,Math.PI*2);ctx.fill();ctx.fillStyle='#49351e';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText('VIEW',ox,oy+3);
+ // guards
+ guards.forEach(g=>{ctx.fillStyle='#512e2a';ctx.beginPath();ctx.arc(g.x,g.y,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#d9c7a2';ctx.fillRect(g.x-5,g.y+7,10,16);ctx.fillStyle='#e5b75b';ctx.fillRect(g.x-7,g.y-13,14,4);if(alert>0){ctx.fillStyle='#e76b55';ctx.fillText('!',g.x,g.y-22)}});
+ // player shadow and character
+ ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(player.x,player.y+15,13,5,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#263744';ctx.fillRect(player.x-7,player.y-4-player.jump,14,22);ctx.fillStyle='#d7b48b';ctx.beginPath();ctx.arc(player.x,player.y-13-player.jump,7,0,Math.PI*2);ctx.fill();ctx.fillStyle='#c18b45';ctx.fillRect(player.x-8,player.y-21-player.jump,16,5);
+ ctx.restore();
+}
+function update(dt){elapsed+=dt;let dx=(keys.d||keys.ArrowRight?1:0)-(keys.a||keys.ArrowLeft?1:0)+stick.x,dy=(keys.s||keys.ArrowDown?1:0)-(keys.w||keys.ArrowUp?1:0)+stick.y;let len=Math.hypot(dx,dy);if(len>1){dx/=len;dy/=len}
+ const fast=sprinting||keys.Shift;const speed=fast?190:125;player.vx=dx*speed;player.vy=dy*speed;player.x=Math.max(20,Math.min(world.w-20,player.x+player.vx*dt));player.y=Math.max(175,Math.min(world.h-20,player.y+player.vy*dt));if(dx)player.dir=Math.sign(dx);
+ player.jump=Math.max(0,player.jump-150*dt);guards.forEach(g=>{g.x=g.home+Math.sin(elapsed*.65+g.phase)*g.range;if(Math.hypot(player.x-g.x,player.y-g.y)<42){alert=1.5;player.seen=true}});
+ alert=Math.max(0,alert-dt);cam.x=Math.max(0,Math.min(world.w-W,player.x-W/2));cam.y=Math.max(0,Math.min(world.h-H,player.y-H/2));
+ if(!objective&&Math.hypot(player.x-1740,player.y-510)<55){objective=1;save();say('Viewpoint reached! Alexandria revealed a hidden route.');document.getElementById('mission').innerHTML='<b>MISSION COMPLETE</b>Viewpoint synchronized. Your progress is saved.'}
+}
+function loop(t){if(!running)return;let dt=Math.min(.033,(t-last)/1000||.016);last=t;update(dt);draw();frames++;if(t-fpsTime>1000){fps=frames;frames=0;fpsTime=t;stats.innerHTML='HEALTH ▰▰▰▰<br>'+fps+' FPS · '+['LOW','BALANCED','HIGH'][quality] }requestAnimationFrame(loop)}
+function action(a){if(a==='jump'){if(player.jump===0){player.jump=42}}else if(a==='sprint'){sprinting=true;setTimeout(()=>sprinting=false,450)}else if(a==='interact'){if(Math.hypot(player.x-1740,player.y-510)<100){objective=1;save();say('Viewpoint synchronized. Progress saved.')}else say('Nothing to interact with nearby.');}}
+document.getElementById('start').onclick=()=>{menu.style.display='none';if(!running){running=true;last=performance.now();requestAnimationFrame(loop)}};
+document.getElementById('quality').onclick=()=>{quality=(quality+1)%3;document.getElementById('quality').textContent='Graphics: '+['LOW','BALANCED','HIGH'][quality];resize();say('Graphics set to '+['LOW','BALANCED','HIGH'][quality])};
+document.getElementById('reset').onclick=()=>{objective=0;player.x=180;player.y=520;try{localStorage.removeItem('soe_save')}catch(e){}document.getElementById('mission').innerHTML='<b>THE FORGOTTEN ORDER</b>Reach the golden viewpoint. Avoid the patrols.';say('Local progress reset.')};
+document.querySelectorAll('[data-action]').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();action(b.dataset.action)})});
+const pad=document.getElementById('moveStick'),knob=pad.querySelector('.knob');let pid=null,center={x:0,y:0};
+pad.addEventListener('pointerdown',e=>{pid=e.pointerId;pad.setPointerCapture(pid);const r=pad.getBoundingClientRect();center={x:r.left+r.width/2,y:r.top+r.height/2};move(e)});
+pad.addEventListener('pointermove',e=>{if(e.pointerId===pid)move(e)});
+function move(e){const dx=e.clientX-center.x,dy=e.clientY-center.y,max=34,len=Math.hypot(dx,dy),m=Math.min(1,max/(len||1));stick.x=dx*m/max;stick.y=dy*m/max;knob.style.transform=`translate(${dx*m}px,${dy*m}px)`}
+function end(e){if(e.pointerId!==pid)return;pid=null;stick.x=stick.y=0;knob.style.transform='translate(0,0)'}pad.addEventListener('pointerup',end);pad.addEventListener('pointercancel',end);
+addEventListener('keydown',e=>{keys[e.key]=true;if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault();if(e.key===' '&&!e.repeat)action('jump');if(e.key==='e'&&!e.repeat)action('interact')});
+addEventListener('keyup',e=>{keys[e.key]=false});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.Shift=false;sprinting=false}});
+})();
+</script></body></html>
