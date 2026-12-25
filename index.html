@@ -168,16 +168,18 @@ for(let z=-145;z<38;z+=8){box(-20,.55,z,1.2,1.1,1.2,darkStone);box(20,.55,z,1.2,
 // distant city wall and lookout marker
 box(0,2.5,-145,54,5,1.1,[.61,.48,.34]);for(let x=-25;x<=25;x+=5)box(x,5.35,-145,1.2,.8,1.3,gold);
 box(0,.12,-23,3,.24,3,darkStone);box(0,1.1,-23,1.7,2,1.7,gold);box(0,2.4,-23,.65,.65,.65,[1,.82,.38]);
-// A connected street grid: the broad central avenue plus cross-streets linking every district.
+// A connected street grid: broad avenue, paved cross-streets and visible district links.
 for(let z=-138;z<=24;z+=27){
   box(0,.015,z,76,.16,5.8,[.56,.44,.32]);
-  box(0,.11,z,70,.08,4.5,[.69,.57,.42]);
+  box(0,.11,z,70,.08,5.2,[.69,.57,.42]);
   for(let x of [-35,-25,25,35]){box(x,.19,z,1.1,.25,6.2,[.77,.67,.51]);}
 }
 for(let x of [-30,-20,-10,10,20,30]){
-  box(x,.02,-56,4.8,.14,190,[.57,.45,.33]);
-  box(x,.105,-56,3.6,.08,184,[.7,.59,.44]);
+  box(x,.02,-56,5.4,.14,190,[.57,.45,.33]);
+  box(x,.105,-56,4.2,.08,184,[.7,.59,.44]);
 }
+// Short connector lanes make the side streets visibly join the main avenues.
+for(let z=-126;z<=18;z+=18){for(let x of [-25,-15,15,25])box(x,.12,z,2.2,.12,7,[.68,.56,.41]);}
 for(let z=-135;z<20;z+=18){
   box(-7.5,.06,z,1.2,.12,3.8,[.78,.68,.52]);
   box(7.5,.06,z,1.2,.12,3.8,[.78,.68,.52]);
@@ -203,12 +205,14 @@ drawPerson();
 }
 function say(s){toast.textContent=s;toast.style.display='block';clearTimeout(say.timer);say.timer=setTimeout(()=>toast.style.display='none',2200)}
 function nearbyBuilding(){
- let best=null,dist=999;
+ let best=null,bestGap=Infinity;
  for(const b of buildings){
-  const d=Math.hypot(player.x-b.x,player.z-b.z);
-  if(d<dist){dist=d;best=b;}
+  const dx=Math.max(Math.abs(player.x-b.x)-b.w*.5,0);
+  const dz=Math.max(Math.abs(player.z-b.z)-b.d*.5,0);
+  const gap=Math.hypot(dx,dz);
+  if(gap<bestGap){bestGap=gap;best=b;}
  }
- return best&&dist<Math.max(best.w,best.d)*.72+2.5?best:null;
+ return best&&bestGap<2.8?best:null;
 }
 function update(dt){
 let turn=(keys.a||keys.ArrowLeft?1:0)-(keys.d||keys.ArrowRight?1:0);
@@ -233,7 +237,7 @@ player.x=Math.max(-35,Math.min(35,player.x));player.z=Math.max(-155,Math.min(42,
 if(!player.climbing){player.vy-=5.8*dt;player.jump=Math.max(0,player.jump+player.vy*dt);if(player.jump===0)player.vy=0;}
 if(!finished&&Math.hypot(player.x,player.z+23)<2.5){finished=true;mission.innerHTML='<b>CHAPTER I COMPLETE</b><br>You found the hidden viewpoint.';try{localStorage.setItem('soe_chapter1','1')}catch(e){}say('The viewpoint is yours. Chapter I complete!')}
 }
-function loop(now){if(!started)return;let dt=Math.min(.04,(now-last)/1000||.016);last=now;time+=dt;update(dt);world();requestAnimationFrame(loop)}
+function loop(now){if(!started)return;let dt=Math.min(.04,(now-last)/1000||.016);last=now;time+=dt;try{update(dt);world();requestAnimationFrame(loop)}catch(err){started=false;console.error('Game loop stopped:',err);toast.textContent='Rendering error: '+(err&&err.message?err.message:'unknown error');toast.style.display='block';toast.style.whiteSpace='normal';toast.style.maxWidth='85vw';}}
 menu.style.display='none';started=true;last=performance.now();requestAnimationFrame(loop);
 function action(a){if(a==='jump'&&player.jump===0){player.vy=5.5}if(a==='run'){running=true;clearTimeout(action.timer);action.timer=setTimeout(()=>running=false,850)}if(a==='interact'){const b=nearbyBuilding();if(b&&!player.climbing){player.climbing=true;player.climbY=Math.max(0,player.jump);player.vy=0;say('Climbing! Use ▲ to climb and ▼ to descend.');return}if(player.climbing){player.climbing=false;player.climbY=0;player.jump=0;say('You climbed down.');return}if(Math.hypot(player.x,player.z+23)<4){finished=true;mission.innerHTML='<b>CHAPTER I COMPLETE</b><br>You found the hidden viewpoint.';say('A new path opens beyond Alexandria.')}else say('Explore the main street and find the golden viewpoint.')}}
 document.querySelectorAll('[data-action]').forEach(el=>{el.addEventListener('pointerdown',e=>{e.preventDefault();action(el.dataset.action)})});
