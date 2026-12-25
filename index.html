@@ -118,6 +118,44 @@ pbox(.37,1.31+bob,.02,.13,.32,.15,[.58,.37,.2]);
 }
 function world(){gl.clearColor(.57,.72,.75,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);const dist=10,cam=[player.x+Math.sin(cameraYaw)*dist,4.2+cameraPitch*7,player.z+Math.cos(cameraYaw)*dist],target=[player.x,1.05+player.jump,player.z];vp=mul(perspective(1.02,canvas.width/canvas.height,.1,260),lookAt(cam,target));
 box(0,-.35,-55,88,.7,220,sand);box(0,-.01,-55,9,.12,205,[.58,.45,.31]);box(0,.04,-55,6.4,.1,205,[.68,.56,.42]);
+// Surrounding mainland: broad terrain beyond the city walls on both sides and behind.
+box(0,-.72,-70,230,.55,330,[.62,.54,.39]);
+box(-66,-.12,-72,46,.32,270,[.55,.53,.35]);
+box(66,-.12,-72,46,.32,270,[.55,.53,.35]);
+box(0,-.12,-202,150,.35,38,[.58,.54,.4]);
+box(0,-.12,58,150,.35,42,[.59,.52,.38]);
+// Rocky ridges and low hills frame the city skyline.
+for(let i=0;i<12;i++){
+let z=-190+i*17;
+let h=5+(i%4)*2;
+box(-77,h/2,z,18,h,17,[.43,.42,.34]);
+box(-85,h+1,z+3,10,3,11,[.52,.48,.37]);
+box(77,h/2,z+6,17,h+1,16,[.46,.43,.35]);
+box(84,h+1,z+8,9,3,10,[.55,.49,.38]);
+}
+for(let i=0;i<9;i++){
+let x=-58+i*14;
+box(x,2.5,-207,12,5,12,[.49,.46,.36]);
+box(x+3,4.8,-204,7,2,7,[.58,.52,.4]);
+}
+// Farmland strips, olive groves and dirt tracks on the outskirts.
+for(let side of [-1,1]){
+for(let z=-180;z<30;z+=26){
+box(side*62,.08,z,18,.18,13,[.39,.43,.25]);
+for(let row=-1;row<=1;row++)for(let col=-2;col<=2;col++){
+let x=side*62+col*3.1,zz=z+row*3.4;
+box(x,.72,zz,.42,1.15,.42,[.3,.27,.17]);
+box(x,.98,zz,.95,.85,.95,[.25,.38,.2]);
+}
+box(side*49,.06,z+10,2,.12,23,[.67,.55,.38]);
+}
+}
+// A winding pale road through the rear countryside.
+for(let i=0;i<10;i++){
+let z=-196+i*13,x=18+Math.sin(i*.55)*15;
+box(x,.02,z,4,.12,14,[.72,.62,.46]);
+}
+
 for(let z=-150;z<42;z+=8){box(-5.3,.06,z,.18,.12,.18,gold);box(5.3,.06,z,.18,.12,.18,gold)}
 buildings.forEach(b=>{drawBuilding(b);addMidPolyDetails(b)});
 for(let z=-145;z<38;z+=12){palm(-10,z);palm(10,z+4)}
