@@ -92,6 +92,36 @@ function renderStaticWorld(){
  }
 }
 function pbox(x,y,z,sx,sy,sz,color,rz=0){const a=player.angle,c=Math.cos(a),q=Math.sin(a),cr=Math.cos(rz),sr=Math.sin(rz),m=new Float32Array([c*cr*sx,sr*sx,-q*cr*sx,0,-c*sr*sy,cr*sy,q*sr*sy,0,q*sz,0,c*sz,0,player.x+c*x+q*z, y+player.jump,player.z-q*x+c*z,1]);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,normalBuffer);gl.vertexAttribPointer(nLoc,3,gl.FLOAT,false,0,0);gl.uniformMatrix4fv(mLoc,false,mul(vp,m));gl.uniform3fv(cLoc,color);gl.drawArrays(gl.TRIANGLES,0,36)}
+function buildRingMesh(rings,segments=8,cap=true){
+ const positions=[],normals=[];
+ const points=rings.map(r=>Array.from({length:segments},(_,i)=>{const a=i*Math.PI*2/segments;return [Math.cos(a)*r[1],r[0],Math.sin(a)*r[2]]}));
+ function tri(a,b,c){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;for(const p of [a,b,c]){positions.push(...p);normals.push(nx,ny,nz)}}
+ for(let r=0;r<points.length-1;r++)for(let i=0;i<segments;i++){const j=(i+1)%segments,a=points[r][i],b=points[r][j],c=points[r+1][j],d=points[r+1][i];tri(a,b,c);tri(a,c,d)}
+ if(cap){for(let i=0;i<segments;i++){const j=(i+1)%segments;tri([0,rings[0][0],0],points[0][j],points[0][i]);const top=rings.length-1;tri([0,rings[top][0],0],points[top][i],points[top][j]);}}
+ return {positions:new Float32Array(positions),normals:new Float32Array(normals),count:positions.length/3};
+}
+function buildHeadMesh(){
+ const positions=[],normals=[],lat=5,lon=9;
+ for(let y=0;y<lat;y++){const t0=-Math.PI/2+y*Math.PI/lat,t1=-Math.PI/2+(y+1)*Math.PI/lat;
+  for(let x=0;x<lon;x++){const a0=x*2*Math.PI/lon,a1=(x+1)*2*Math.PI/lon;
+   const point=(t,a)=>[Math.cos(t)*Math.cos(a)*.5,Math.sin(t)*.5,Math.cos(t)*Math.sin(a)*.46];
+   const p=[point(t0,a0),point(t0,a1),point(t1,a1),point(t1,a0)];
+   for(const tri of [[p[0],p[1],p[2]],[p[0],p[2],p[3]]]){const u=tri[1].map((v,i)=>v-tri[0][i]),v=tri[2].map((v,i)=>v-tri[0][i]);let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n)||1;n=n.map(k=>k/l);for(const q of tri){positions.push(...q);normals.push(...n)}}
+  }
+ }
+ return {positions:new Float32Array(positions),normals:new Float32Array(normals),count:positions.length/3};
+}
+const torsoMesh=buildRingMesh([[-.5,.27,.22],[-.28,.31,.2],[.08,.39,.22],[.38,.48,.2],[.5,.32,.17]],8);
+const limbMesh=buildRingMesh([[-.5,.16,.15],[.5,.115,.12]],8);
+const headMesh=buildHeadMesh();
+const hoodMesh=buildRingMesh([[0,.24,.22],[.16,.23,.22],[.34,.15,.17],[.43,.035,.04]],9,false);
+const meshBuffers=new Map();
+function pmesh(mesh,x,y,z,sx,sy,sz,color,rz=0){
+ let pair=meshBuffers.get(mesh);if(!pair){pair={p:gl.createBuffer(),n:gl.createBuffer()};gl.bindBuffer(gl.ARRAY_BUFFER,pair.p);gl.bufferData(gl.ARRAY_BUFFER,mesh.positions,gl.STATIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,pair.n);gl.bufferData(gl.ARRAY_BUFFER,mesh.normals,gl.STATIC_DRAW);meshBuffers.set(mesh,pair);}
+ const a=player.angle,c=Math.cos(a),q=Math.sin(a),cr=Math.cos(rz),sr=Math.sin(rz),m=new Float32Array([c*cr*sx,sr*sx,-q*cr*sx,0,-c*sr*sy,cr*sy,q*sr*sy,0,q*sz,0,c*sz,0,player.x+c*x+q*z,y+player.jump,player.z-q*x+c*z,1]);
+ gl.bindBuffer(gl.ARRAY_BUFFER,pair.p);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,pair.n);gl.vertexAttribPointer(nLoc,3,gl.FLOAT,false,0,0);gl.uniformMatrix4fv(mLoc,false,mul(vp,m));gl.uniform3fv(cLoc,color);gl.drawArrays(gl.TRIANGLES,0,mesh.count);
+}
+
 function resize(){const aspect=Math.max(.45,Math.min(2.2,innerWidth/innerHeight));const longEdge=1100;let w,h;if(aspect>=1){w=longEdge;h=Math.max(272,Math.round(longEdge/aspect));}else{h=longEdge;w=Math.max(240,Math.round(longEdge*aspect));}canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}addEventListener('resize',resize);resize();
 const sand=[.72,.60,.43],stone=[.79,.69,.54],darkStone=[.43,.32,.23],roof=[.36,.25,.18],teal=[.18,.36,.37],cloth=[.12,.20,.27],gold=[.91,.68,.29],bronze=[.78,.56,.25];
 const player={x:-9,z:-12,jump:0,vy:0,angle:0,climbing:false,climbY:0},keys={},stickMove={x:0,y:0};let running=false,started=false,finished=false,last=0,time=0,walk=0,cameraYaw=.55,cameraPitch=.28;
@@ -158,7 +188,7 @@ function drawPerson(){
 const gait=Math.sin(walk),bob=Math.abs(gait)*.055,step=gait*.3,arm=Math.sin(walk+Math.PI)*.42,jumpPose=Math.min(1,player.jump*.55),cloakWave=Math.sin(walk*1.7)*.045;
 const tunic=[.12,.19,.27],leather=[.34,.20,.12],skin=[.62,.42,.29],bronze=[.72,.48,.22],dark=[.07,.10,.14],clothLight=[.25,.31,.34],trim=[.78,.59,.31];
 // Split robe, belt and layered leather panels.
-pbox(0,.98+bob,0,.66,1.08,.4,tunic);
+pmesh(torsoMesh,0,.98+bob,0,.78,1.18,.82,tunic);
 pbox(0,.82+bob,-.225,.7,.82,.12,[.48,.27,.15]);
 pbox(0,.45+bob,-.02,.76,.13,.44,leather);
 pbox(0,.47+bob,-.25,.8,.12,.08,bronze);
@@ -170,8 +200,8 @@ pbox(0,.18+bob,.43+cloakWave*2,.88,.32,.1,clothLight);
 pbox(-.34,.92+bob,.31,.12,.8,.12,trim);
 pbox(.34,.92+bob,.31,.12,.8,.12,trim);
 // Legs, knee guards and boots.
-pbox(-.2,.18+step,-.03,.25,.55,.29,[.13,.16,.2],-gait*.48);
-pbox(.2,.18-step,.03,.25,.55,.29,[.13,.16,.2],gait*.48);
+pmesh(limbMesh,-.2,.18+step,-.03,.29,.62,.32,[.13,.16,.2],-gait*.48);
+pmesh(limbMesh,.2,.18-step,.03,.29,.62,.32,[.13,.16,.2],gait*.48);
 pbox(-.2,.035+step,-.08,.32,.14,.42,dark,-gait*.48);
 pbox(.2,.035-step,-.08,.32,.14,.42,dark,gait*.48);
 pbox(-.2,.34+step,-.2,.28,.18,.12,leather);
@@ -179,15 +209,15 @@ pbox(.2,.34-step,-.2,.28,.18,.12,leather);
 // Arms, layered bracers and shoulder guards.
 pbox(-.43,1.02+bob,-.02,.22,.68,.26,tunic);
 pbox(.43,1.02+bob,-.02,.22,.68,.26,tunic);
-pbox(-.45,.68+arm*.32-jumpPose*.12,-.1,.19,.5,.2,skin,-arm*.72-jumpPose*.65);
-pbox(.45,.68-arm*.32-jumpPose*.12,-.1,.19,.5,.2,skin,arm*.72+jumpPose*.65);
+pmesh(limbMesh,-.45,.68+arm*.32-jumpPose*.12,-.1,.22,.56,.23,skin,-arm*.72-jumpPose*.65);
+pmesh(limbMesh,.45,.68-arm*.32-jumpPose*.12,-.1,.22,.56,.23,skin,arm*.72+jumpPose*.65);
 pbox(-.45,.4+arm*.32,-.12,.22,.16,.24,leather,-arm*.72-jumpPose*.65);
 pbox(.45,.4-arm*.32,-.12,.22,.16,.24,leather,arm*.72+jumpPose*.65);
 pbox(-.43,1.32+bob,-.02,.34,.22,.32,clothLight);
 pbox(.43,1.32+bob,-.02,.34,.22,.32,clothLight);
 // Hood and face shadow: no copied character design or insignia.
-pbox(0,1.66+bob,0,.43,.47,.4,skin);
-pbox(0,1.91+bob,.015,.52,.2,.49,dark);
+pmesh(headMesh,0,1.68+bob,0,.48,.52,.46,skin);
+pmesh(hoodMesh,0,1.68+bob,.015,.58,.62,.55,dark);
 pbox(0,1.79+bob,-.19,.48,.12,.12,[.16,.12,.09]);
 pbox(0,1.69+bob,-.205,.34,.12,.035,skin);
 pbox(-.12,1.68+bob,-.225,.055,.055,.035,[.08,.08,.07]);
