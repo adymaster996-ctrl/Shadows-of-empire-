@@ -14,7 +14,7 @@
 <div id="menu"><div class="card"><div class="eyebrow">AN ORIGINAL OFFLINE ADVENTURE</div><h1>SHADOWS<br>OF EMPIRE</h1><div class="sub"><b>THE FORGOTTEN ORDER</b><br>Alexandria, 48 BCE. A city of sunlit stone, busy markets and secrets. Step into the streets as Cassian and find the hidden viewpoint.</div><button id="start">ENTER ALEXANDRIA</button><div class="note">Single-player · Offline · Touch and keyboard controls</div></div></div>
 <script>
 (()=>{'use strict';
-const canvas=document.getElementById('game'),gl=canvas.getContext('webgl',{antialias:false,powerPreference:'default'}),menu=document.getElementById('menu'),mission=document.getElementById('mission'),toast=document.getElementById('toast');
+const canvas=document.getElementById('game'),gl=canvas.getContext('webgl',{antialias:false,powerPreference:'default'}),menu=document.getElementById('menu'),mission=document.getElementById('mission'),toast=document.getElementById('toast'),stick=document.getElementById('stick');
 if(!gl){document.querySelector('.sub').textContent='This browser does not support WebGL. Try opening the game in Chrome.';document.getElementById('start').disabled=true;return}
 const vertex='attribute vec3 aPos;attribute vec3 aNormal;uniform mat4 uMVP;varying vec3 vNormal;varying float vFog;void main(){vec4 p=uMVP*vec4(aPos,1.0);gl_Position=p;vNormal=aNormal;vFog=clamp((p.w-55.0)/185.0,0.0,0.68);}';
 const fragment='precision mediump float;uniform vec3 uColor;varying vec3 vNormal;varying float vFog;void main(){vec3 n=normalize(vNormal);vec3 light=normalize(vec3(-0.45,0.86,0.32));float diffuse=max(dot(n,light),0.0);float shade=0.38+diffuse*0.72;vec3 base=uColor*shade;vec3 sky=vec3(0.61,0.75,0.77);gl_FragColor=vec4(mix(base,sky,vFog),1.0);}';
@@ -160,7 +160,7 @@ box(x,.02,z,4,.12,14,[.72,.62,.46]);
 }
 
 for(let z=-150;z<42;z+=8){box(-5.3,.06,z,.18,.12,.18,gold);box(5.3,.06,z,.18,.12,.18,gold)}
-buildings.forEach(b=>drawBuilding(b));
+buildings.forEach(b=>{drawBuilding(b);addMidPolyDetails(b)});
 for(let z=-135;z<30;z+=24){palm(-10,z);palm(10,z+4)}
 market(-3.1,-4);market(3.2,-17);awning(-3.1,-5.3,[.68,.22,.15]);awning(3.2,-18.3,[.16,.34,.39]);
 for(let z=-72;z<8;z+=10){box(-2.7,.22,z,.55,.44,.55,[.43,.27,.15]);box(2.7,.22,z+2,.48,.44,.48,[.54,.34,.19]);box(-2.7,.47,z,.62,.08,.62,gold)}
