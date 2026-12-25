@@ -31,11 +31,11 @@ function model(x,y,z,sx,sy,sz){return new Float32Array([sx,0,0,0,0,sy,0,0,0,0,sz
 let vp;
 function box(x,y,z,sx,sy,sz,color,isWater=0){const m=model(x,y,z,sx,sy,sz);gl.uniformMatrix4fv(mLoc,false,mul(vp,m));gl.uniform3fv(cLoc,color);gl.drawArrays(gl.TRIANGLES,0,36)}
 function pbox(x,y,z,sx,sy,sz,color){const a=player.angle,c=Math.cos(a),q=Math.sin(a),m=new Float32Array([c*sx,0,-q*sx,0,0,sy,0,0,q*sz,0,c*sz,0,player.x+c*x+q*z, y+player.jump,player.z-q*x+c*z,1]);gl.uniformMatrix4fv(mLoc,false,mul(vp,m));gl.uniform3fv(cLoc,color);gl.drawArrays(gl.TRIANGLES,0,36)}
-function resize(){const d=Math.min(devicePixelRatio||1,.85);canvas.width=Math.max(320,Math.floor(innerWidth*d));canvas.height=Math.max(240,Math.floor(innerHeight*d));gl.viewport(0,0,canvas.width,canvas.height)}addEventListener('resize',resize);resize();
+function resize(){const d=Math.min(devicePixelRatio||1,.62);canvas.width=Math.max(320,Math.floor(innerWidth*d));canvas.height=Math.max(240,Math.floor(innerHeight*d));gl.viewport(0,0,canvas.width,canvas.height)}addEventListener('resize',resize);resize();
 const sand=[.72,.60,.43],stone=[.79,.69,.54],darkStone=[.43,.32,.23],roof=[.36,.25,.18],teal=[.18,.36,.37],cloth=[.12,.20,.27],gold=[.91,.68,.29],bronze=[.78,.56,.25];
 const player={x:-9,z:-12,jump:0,vy:0,angle:0,climbing:false,climbY:0},keys={},stickMove={x:0,y:0};let running=false,started=false,finished=false,last=0,time=0,walk=0,cameraYaw=.55,cameraPitch=.28;
 const buildings=[];
-for(let z=-150;z<=35;z+=9){buildings.push({x:-15,z,w:8.2,d:7,h:5.5+(Math.abs(z)%4)*.85});buildings.push({x:15,z:z-2,w:8.2,d:7,h:5.8+(Math.abs(z+1)%4)*.8});if(z%27===0){buildings.push({x:-25,z:z-3,w:7.2,d:7.2,h:6.2});buildings.push({x:25,z:z+2,w:7.2,d:7.2,h:6.0)}}}
+for(let z=-135;z<=27;z+=18){buildings.push({x:-15,z,w:8.2,d:7,h:5.5+(Math.abs(z)%4)*.85});buildings.push({x:15,z:z-2,w:8.2,d:7,h:5.8+(Math.abs(z+1)%4)*.8});if(z%36===0){buildings.push({x:-25,z:z-3,w:7.2,d:7.2,h:6.2});buildings.push({x:25,z:z+2,w:7.2,d:7.2,h:6.0)}}}
 function drawBuilding(b){
 box(b.x,b.h/2,b.z,b.w,b.h,b.d,stone);
 // Layered cornices and roof parapets give the houses a more authored, less blocky silhouette.
@@ -160,14 +160,14 @@ box(x,.02,z,4,.12,14,[.72,.62,.46]);
 }
 
 for(let z=-150;z<42;z+=8){box(-5.3,.06,z,.18,.12,.18,gold);box(5.3,.06,z,.18,.12,.18,gold)}
-buildings.forEach(b=>{drawBuilding(b);addMidPolyDetails(b)});
-for(let z=-145;z<38;z+=12){palm(-10,z);palm(10,z+4)}
+buildings.forEach(b=>drawBuilding(b));
+for(let z=-135;z<30;z+=24){palm(-10,z);palm(10,z+4)}
 market(-3.1,-4);market(3.2,-17);awning(-3.1,-5.3,[.68,.22,.15]);awning(3.2,-18.3,[.16,.34,.39]);
-for(let z=-82;z<12;z+=5){box(-2.7,.22,z,.55,.44,.55,[.43,.27,.15]);box(2.7,.22,z+2,.48,.44,.48,[.54,.34,.19]);box(-2.7,.47,z,.62,.08,.62,gold)}
-for(let z=-145;z<35;z+=18){streetLamp(-5.8,z);streetLamp(5.8,z-7)}
+for(let z=-72;z<8;z+=10){box(-2.7,.22,z,.55,.44,.55,[.43,.27,.15]);box(2.7,.22,z+2,.48,.44,.48,[.54,.34,.19]);box(-2.7,.47,z,.62,.08,.62,gold)}
+for(let z=-135;z<30;z+=36){streetLamp(-5.8,z);streetLamp(5.8,z-7)}
 fountain(-2.8,-31);column(-3.9,-9,2.7);column(3.9,-9,2.7);column(-3.9,-25,2.7);column(3.9,-25,2.7);
-for(let z=-145;z<35;z+=14){pottery(-3.7,z);pottery(3.7,z+5)}
-for(let z=-145;z<38;z+=8){box(-20,.55,z,1.2,1.1,1.2,darkStone);box(20,.55,z,1.2,1.1,1.2,darkStone)}
+for(let z=-135;z<30;z+=28){pottery(-3.7,z);pottery(3.7,z+5)}
+for(let z=-135;z<30;z+=24){box(-20,.55,z,1.2,1.1,1.2,darkStone);box(20,.55,z,1.2,1.1,1.2,darkStone)}
 // distant city wall and lookout marker
 box(0,2.5,-145,54,5,1.1,[.61,.48,.34]);for(let x=-25;x<=25;x+=5)box(x,5.35,-145,1.2,.8,1.3,gold);
 box(0,.12,-23,3,.24,3,darkStone);box(0,1.1,-23,1.7,2,1.7,gold);box(0,2.4,-23,.65,.65,.65,[1,.82,.38]);
@@ -251,7 +251,7 @@ player.x=Math.max(-35,Math.min(35,player.x));player.z=Math.max(-155,Math.min(42,
 if(!player.climbing){player.vy-=5.8*dt;player.jump=Math.max(0,player.jump+player.vy*dt);if(player.jump===0)player.vy=0;}
 if(!finished&&Math.hypot(player.x,player.z+23)<2.5){finished=true;mission.innerHTML='<b>CHAPTER I COMPLETE</b><br>You found the hidden viewpoint.';try{localStorage.setItem('soe_chapter1','1')}catch(e){}say('The viewpoint is yours. Chapter I complete!')}
 }
-function loop(now){if(!started)return;let dt=Math.min(.04,(now-last)/1000||.016);last=now;time+=dt;try{update(dt);world();requestAnimationFrame(loop)}catch(err){started=false;console.error('Game loop stopped:',err);toast.textContent='Rendering error: '+(err&&err.message?err.message:'unknown error');toast.style.display='block';toast.style.whiteSpace='normal';toast.style.maxWidth='85vw';}}
+function loop(now){if(!started)return;let dt=Math.min(.05,(now-last)/1000||.016);last=now;time+=dt;try{update(dt);world();if(gl.getError()!==gl.NO_ERROR)throw Error('WebGL GPU rendering error');requestAnimationFrame(loop)}catch(err){started=false;console.error('Game loop stopped:',err);toast.textContent='Graphics error: '+(err&&err.message?err.message:'unknown error');toast.style.display='block';toast.style.whiteSpace='normal';toast.style.maxWidth='85vw';}}
 menu.style.display='none';started=true;last=performance.now();requestAnimationFrame(loop);
 function action(a){if(a==='jump'&&player.jump===0){player.vy=5.5}if(a==='run'){running=true;clearTimeout(action.timer);action.timer=setTimeout(()=>running=false,850)}if(a==='interact'){const b=nearbyBuilding();if(b&&!player.climbing){player.climbing=true;player.climbY=Math.max(0,player.jump);player.vy=0;say('Climbing! Use ▲ to climb and ▼ to descend.');return}if(player.climbing){player.climbing=false;player.climbY=0;player.jump=0;say('You climbed down.');return}if(Math.hypot(player.x,player.z+23)<4){finished=true;mission.innerHTML='<b>CHAPTER I COMPLETE</b><br>You found the hidden viewpoint.';say('A new path opens beyond Alexandria.')}else say('Explore the main street and find the golden viewpoint.')}}
 document.querySelectorAll('[data-action]').forEach(el=>{el.addEventListener('pointerdown',e=>{e.preventDefault();action(el.dataset.action)})});
