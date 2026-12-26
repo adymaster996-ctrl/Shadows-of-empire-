@@ -137,7 +137,7 @@ function buildRingMesh(rings,segments=8,cap=true){
  return {positions:new Float32Array(positions),normals:new Float32Array(normals),count:positions.length/3};
 }
 function buildHeadMesh(){
- const positions=[],normals=[],lat=10,lon=18;
+ const positions=[],normals=[],lat=20,lon=32;
  for(let y=0;y<lat;y++){const t0=-Math.PI/2+y*Math.PI/lat,t1=-Math.PI/2+(y+1)*Math.PI/lat;
   for(let x=0;x<lon;x++){const a0=x*2*Math.PI/lon,a1=(x+1)*2*Math.PI/lon;
    const point=(t,a)=>[Math.cos(t)*Math.cos(a)*.5,Math.sin(t)*.5,Math.cos(t)*Math.sin(a)*.46];
@@ -147,10 +147,10 @@ function buildHeadMesh(){
  }
  return {positions:new Float32Array(positions),normals:new Float32Array(normals),count:positions.length/3};
 }
-const torsoMesh=buildRingMesh([[-.5,.27,.22],[-.28,.31,.2],[.08,.39,.22],[.38,.48,.2],[.5,.32,.17]],16);
-const limbMesh=buildRingMesh([[-.5,.16,.15],[.5,.115,.12]],16);
+const torsoMesh=buildRingMesh([[-.5,.27,.22],[-.38,.30,.23],[-.22,.34,.22],[.02,.39,.23],[.24,.43,.22],[.40,.46,.20],[.5,.32,.17]],32);
+const limbMesh=buildRingMesh([[-.5,.16,.15],[-.30,.155,.145],[0,.14,.13],[.30,.125,.12],[.5,.115,.12]],24);
 const headMesh=buildHeadMesh();
-const hoodMesh=buildRingMesh([[0,.24,.22],[.16,.23,.22],[.34,.15,.17],[.43,.035,.04]],16,false);
+const hoodMesh=buildRingMesh([[0,.24,.22],[.12,.245,.23],[.24,.22,.22],[.34,.15,.17],[.43,.035,.04]],24,false);
 function buildCapeMesh(){
  const positions=[],normals=[],rows=12,cols=16;
  const point=(r,c)=>{const v=r/rows,u=c/cols,w=.34+.22*v;return [(u*2-1)*w,-.68+v*1.22,.12+.24*v*v+.035*Math.cos(c*Math.PI)*v];};
@@ -368,15 +368,42 @@ function drawActorMesh(mesh,x,y,z,sx,sy,sz,color,angle=0){
  gl.uniformMatrix4fv(mLoc,false,mul(vp,m));gl.uniform3fv(cLoc,color);gl.drawArrays(gl.TRIANGLES,0,mesh.count);
 }
 function drawNPC(x,z,color,scale=1){
- const skin=[.48,.34,.25],cloth=color,leather=[.25,.16,.10],trim=[.72,.55,.31];
- drawActorMesh(torsoMesh,x,.98*scale,z,.70*scale,1.02*scale,.68*scale,cloth);
- drawActorMesh(limbMesh,x-.40*scale,.66*scale,z,.23*scale,.72*scale,.22*scale,cloth,-.08);
- drawActorMesh(limbMesh,x+.40*scale,.66*scale,z,.23*scale,.72*scale,.22*scale,cloth,.08);
- drawActorMesh(limbMesh,x-.18*scale,.23*scale,z,.24*scale,.48*scale,.25*scale,leather);
- drawActorMesh(limbMesh,x+.18*scale,.23*scale,z,.24*scale,.48*scale,.25*scale,leather);
- drawActorMesh(headMesh,x,1.63*scale,z,.34*scale,.39*scale,.32*scale,skin);
- box(x,1.37*scale,z,.52*scale,.12*scale,.48*scale,trim);
- box(x,.08*scale,z,.58*scale,.14*scale,.58*scale,leather);
+ const skin=[.58,.39,.28],cloth=color,leather=[.20,.12,.075],dark=[.105,.075,.05],trim=[.82,.64,.34],linen=[.78,.68,.52];
+ // Higher-resolution Greek/Roman citizen silhouette with layered chiton and fitted shoulder mantle.
+ drawActorMesh(torsoMesh,x,1.02*scale,z,.72*scale,1.04*scale,.67*scale,cloth);
+ drawActorMesh(torsoMesh,x,.72*scale,z-.012,.66*scale,.64*scale,.63*scale,linen);
+ // Draped front and rear tunic panels, plus a clearly defined leather belt.
+ drawActorMesh(assassinRobeMesh,x-.19*scale,.34*scale,z-.045,.29*scale,.74*scale,.20*scale,cloth,-.045);
+ drawActorMesh(assassinRobeMesh,x+.19*scale,.34*scale,z-.045,.29*scale,.74*scale,.20*scale,cloth,.045);
+ box(x,.66*scale,z-.355*scale,.72*scale,.105*scale,.075*scale,leather);
+ box(x,.66*scale,z-.401*scale,.16*scale,.14*scale,.035*scale,trim);
+ // Neck, articulated arms, bronze bracers and leather sandals.
+ drawActorMesh(limbMesh,x,1.52*scale,z,.17*scale,.25*scale,.17*scale,skin);
+ drawActorMesh(limbMesh,x-.43*scale,1.02*scale,z,.22*scale,.48*scale,.22*scale,skin,-.10);
+ drawActorMesh(limbMesh,x+.43*scale,1.02*scale,z,.22*scale,.48*scale,.22*scale,skin,.10);
+ drawActorMesh(limbMesh,x-.45*scale,.61*scale,z-.035,.20*scale,.42*scale,.20*scale,cloth,-.08);
+ drawActorMesh(limbMesh,x+.45*scale,.61*scale,z-.035,.20*scale,.42*scale,.20*scale,cloth,.08);
+ box(x-.45*scale,.43*scale,z-.13*scale,.24*scale,.13*scale,.10*scale,trim);
+ box(x+.45*scale,.43*scale,z-.13*scale,.24*scale,.13*scale,.10*scale,trim);
+ drawActorMesh(limbMesh,x-.19*scale,.24*scale,z,.22*scale,.48*scale,.22*scale,leather);
+ drawActorMesh(limbMesh,x+.19*scale,.24*scale,z,.22*scale,.48*scale,.22*scale,leather);
+ box(x-.19*scale,.055*scale,z-.10*scale,.31*scale,.11*scale,.42*scale,dark);
+ box(x+.19*scale,.055*scale,z-.10*scale,.31*scale,.11*scale,.42*scale,dark);
+ // Smooth, proportional face with hair, brows, eyes and nose details.
+ drawActorMesh(headMesh,x,1.69*scale,z-.018,.36*scale,.43*scale,.34*scale,skin);
+ box(x-.13*scale,1.72*scale,z-.322*scale,.105*scale,.035*scale,.025*scale,dark);
+ box(x+.13*scale,1.72*scale,z-.322*scale,.105*scale,.035*scale,.025*scale,dark);
+ box(x-.13*scale,1.665*scale,z-.335*scale,.055*scale,.025*scale,.018*scale,[.12,.16,.17]);
+ box(x+.13*scale,1.665*scale,z-.335*scale,.055*scale,.025*scale,.018*scale,[.12,.16,.17]);
+ drawActorMesh(limbMesh,x,1.64*scale,z-.34*scale,.055*scale,.13*scale,.055*scale,skin);
+ // Hair cap and wrapped headband give citizens a period-appropriate silhouette.
+ drawActorMesh(headMesh,x,1.91*scale,z+.025*scale,.365*scale,.20*scale,.35*scale,dark);
+ box(x,1.91*scale,z-.02*scale,.68*scale,.075*scale,.40*scale,trim);
+ // Layered shoulder leather and bronze fittings.
+ box(x-.38*scale,1.40*scale,z,.30*scale,.16*scale,.34*scale,leather);
+ box(x+.38*scale,1.40*scale,z,.30*scale,.16*scale,.34*scale,leather);
+ box(x-.38*scale,1.42*scale,z-.12*scale,.20*scale,.07*scale,.08*scale,trim);
+ box(x+.38*scale,1.42*scale,z-.12*scale,.20*scale,.07*scale,.08*scale,trim);
 }
 const guards=[
  {x:0,z:-10,baseZ:-10,minZ:-20,maxZ:2,dir:1,alert:0,alive:true},
