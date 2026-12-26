@@ -204,6 +204,27 @@ try {
   // Harbour piers and ships
   for(const x of [-76,-42,0,42,76]){box(x,.35,110,5,.7,40,stone);for(let z=96;z<130;z+=8)cylinder(x,1,z,.3,.3,2,dark,8);}
   for(let i=0;i<9;i++){const x=-88+i*22,z=119+(i%3)*8;const hull=mesh(new THREE.CapsuleGeometry(1.7,8,4,10),dark,x,.8,z);hull.rotation.z=Math.PI/2;box(x,3,z, .35,4,.35,leather);const sail=mesh(new THREE.PlaneGeometry(5,4),pale,x,4.7,z);sail.rotation.y=.25;}
+  // Odyssey-style coastal panorama: Greek island bay, terraced city and mountain skyline.
+  const distantStone=mat('distantStone',0xcbb894),sunStone=mat('sunStone',0xe4d0a6),shadowStone=mat('shadowStone',0x88745e),hillGreen=mat('hillGreen',0x536d49),mountainMat=mat('mountainMat',0x657c7b),mountainLight=mat('mountainLight',0x879b96),sailBlue=mat('sailBlue',0x3e9bb0),sailRed=mat('sailRed',0xa84732);
+  ground(0,300,430,100,mat('farShore',0x8b8968));
+  sphere(-115,13,326,115,25,58,hillGreen);sphere(80,17,333,145,32,68,hillGreen);sphere(205,10,320,92,20,52,green);
+  for(let i=0;i<9;i++){const x=-225+i*56,h=62+(i%4)*17,z=414+(i%3)*17;const peak=mesh(new THREE.ConeGeometry(39+(i%3)*9,h,7),i%2?mountainMat:mountainLight,x,h*.46,z);peak.rotation.z=(i%2?-.10:.08);sphere(x,h*.70,z-8,27,18,30,mountainMat);}
+  for(let row=0;row<4;row++){const count=12-row*2,spacing=25,start=-((count-1)*spacing)/2;for(let j=0;j<count;j++){const x=start+j*spacing+(row%2)*8+(rand()-.5)*5,z=278+row*22+(rand()-.5)*9,w=10+rand()*7,d=9+rand()*6,h=7+rand()*9,y=2+row*5;box(x,y+h/2,z,w,h,d,rand()>.5?distantStone:sunStone);box(x,y+h+.18,z,w+.7,.35,d+.7,shadowStone);const r=mesh(new THREE.ConeGeometry(Math.max(w,d)*.72,1.3,4),rand()>.5?roof:roof2,x,y+h+.95,z);r.rotation.y=Math.PI/4;for(let wx of [-1,1])box(x+wx*w*.22,y+h*.52,z-d/2-.08,1.05,1.35,.12,woodDark);if(rand()>.55)box(x,y+h+1.3,z+d*.28,w*.8,.55,.45,sunStone);}}
+  // Classical temple on the upper terrace.
+  const acroX=38,acroZ=276,acroY=34;
+  box(acroX,acroY,acroZ,42,2.2,23,marble);box(acroX,acroY+5,acroZ,38,7,19,sunStone);box(acroX,acroY+9.2,acroZ,46,1.5,26,marble);
+  const acroRoof=mesh(new THREE.ConeGeometry(25,8,3),sunStone,acroX,acroY+13,acroZ);acroRoof.rotation.y=Math.PI/2;acroRoof.scale.z=.58;
+  for(let x=acroX-16;x<=acroX+16;x+=8)cylinder(x,acroY+4.2,acroZ-9,.85,.85,7,marble,12);
+  // Sea-stack monument on the right foreground.
+  const stackRock=mat('stackRock',0x77766b);
+  sphere(51,1.7,91,9,3.2,7,stackRock);sphere(53,5.5,91,5.5,6.5,4.7,stackRock);sphere(54,11,92,3.4,5.2,3.1,stackRock);
+  const trident=cylinder(54,18,92,.16,.2,10,gold,8);trident.rotation.z=.08;
+  for(let k=-1;k<=1;k++){const tine=cylinder(54+k*1.8,22,92,.12,.14,3.8,gold,8);tine.rotation.z=k*.25;}
+  // Coloured merchant ships crossing the bay.
+  const bayShips=[];
+  for(let i=0;i<5;i++){const x=-92+i*45,z=171+(i%3)*27;const hull=mesh(new THREE.CapsuleGeometry(1.35,7,4,9),dark,x,.55,z);hull.rotation.z=Math.PI/2;cylinder(x,3.1,z,.22,.25,5,leather,8);const sail=mesh(new THREE.PlaneGeometry(5.2,4.2),i%2?sailBlue:sailRed,x,5.4,z);sail.rotation.y=.16+(i%2)*.22;bayShips.push({hull,sail,x,z,phase:i*1.4});}
+  // Palms and scrub along the opposite shore.
+  for(let i=0;i<24;i++){const x=-190+i*16,z=264+(i%4)*9;cylinder(x,4,z,.28,.48,8,leather,8);sphere(x,8.5,z,4.2,1.2,2.6,leaf);for(let b=0;b<5;b++){const frond=sphere(x+Math.cos(b*1.25)*3.2,8.2+Math.sin(b*1.25)*.7,z+Math.sin(b*1.25)*2.1,2.8,.22,.55,green);frond.rotation.y=b*.7;}}
   // Articulated Greek adventurer and citizens, built locally so they work without a model download.
   const actorMats={skin:mat('actorSkin',0xb97855),hair:mat('actorHair',0x30231e),blue:mat('actorBlue',0x244b68),linen:mat('actorLinen',0xd4c19b),red:mat('actorRed',0x873b2f),bronze:mat('actorBronze',0x987044,.38,.52),leather:mat('actorLeather',0x493020),dark:mat('actorDark',0x292522),gold:mat('actorGold',0xc79b4c,.32,.62)};
   function makeActor(options={}){
@@ -353,6 +374,8 @@ try {
     return {root:rootActor,rig,arms,forearms,legs,calves,capePivot,headPivot,phase:0,walking:!!options.walking};
   }
   const hero=makeActor({scale:1.24,tunic:actorMats.blue,cape:actorMats.red,helmet:false,hood:true}),player=hero.root;scene.add(player);const body=hero.rig;
+  // Start on the rocky shore facing the bay and distant Greek acropolis.
+  player.position.set(0,0,72);player.rotation.y=Math.PI;
   // Ancient Greek hero: keep the purpose-built period costume model.
   // Never replace it with the modern casual-walker placeholder.
   const heroModelReady=false;
@@ -447,7 +470,7 @@ try {
   }
   addEventListener('keydown',e=>{if(e.key.toLowerCase()==='e'&&!e.repeat)interact();});
   // Camera follow and movement
-  let yaw=0,pitch=.28,move={};let jumpV=0,vertical=0,clock=new THREE.Clock();
+  let yaw=Math.PI,pitch=.28,move={};let jumpV=0,vertical=0,clock=new THREE.Clock();
   const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();});
   addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
   let dragging=false,lastX=0,lastY=0;
