@@ -30,8 +30,10 @@ try {
   Object.assign(root.style,{position:'fixed',inset:'0',overflow:'hidden',background:'#9bbdc6'});
   document.body.appendChild(root);
 
+  // Mobile-friendly rendering: crisp enough for detail, with a firm 60 FPS ceiling.
   const renderer = new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+  const renderScale=()=>Math.min(window.devicePixelRatio||1,1.2);
+  renderer.setPixelRatio(renderScale());
   renderer.setSize(innerWidth,innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -46,7 +48,7 @@ try {
   const camera = new THREE.PerspectiveCamera(56,innerWidth/innerHeight,.1,650);
   const hemi = new THREE.HemisphereLight(0xd9efff,0x746047,2.0); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffe2b2,3.0); sun.position.set(-90,130,75); sun.castShadow=true;
-  sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=150;sun.shadow.camera.bottom=-150;scene.add(sun);
+  sun.shadow.mapSize.set(1024,1024); sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=150;sun.shadow.camera.bottom=-150;scene.add(sun);
 
   const mats = {};
   const mat=(name,color,rough=.9,metal=0)=>mats[name]||(mats[name]=new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal}));
@@ -81,9 +83,28 @@ try {
       const base=box(bx,h/2,bz,w,h,d,rand()>.5?stone:pale);
       box(bx,h+.12,bz,w+.45,.3,d+.45,dark);
       const ridge=mesh(new THREE.ConeGeometry(Math.max(w,d)*.72,.9,4),rand()>.5?roof:roof2,bx,h+.72,bz);ridge.rotation.y=Math.PI/4;
-      // facade lintels, shaded door and window recesses
-      for(const side of [-1,1]){box(bx+side*w*.24,h*.48,bz-d/2-.09,.85,1.35,.12,dark);box(bx+side*w*.24,h*.48+.75,bz-d/2-.16,1.1,.16,.2,gold);}
-      box(bx,h*.24,bz+d/2+.08,1.35,2.4,.18,leather);
+      // Deep-set windows, stone surrounds, shutters and carved lintels.
+      for(const side of [-1,1]){
+        const wx=bx+side*w*.24, wz=bz-d/2-.12, wy=Math.max(1.75,h*.43);
+        box(wx,wy,wz,.92,1.42,.16,dark);
+        box(wx,wy+.02,wz-.105,.72,1.19,.055,mat('windowShadow',0x292d2b));
+        for(const edge of [-1,1])box(wx+edge*.49,wy,wz-.15,.13,1.62,.19,pale);
+        box(wx,wy+.79,wz-.16,1.18,.18,.22,marble);
+        box(wx,wy-.79,wz-.16,1.18,.18,.22,marble);
+        for(const shutterSide of [-1,1]){
+          const shutter=box(wx+shutterSide*.28,wy,wz-.2,.22,1.02,.09,rand()>.5?roof:leather);
+          for(let slat=0;slat<4;slat++)box(shutter.position.x,wy-.37+slat*.24,wz-.255,.2,.035,.025,gold);
+        }
+        if(h>9){
+          box(wx,wy-1.02,wz-.35,1.38,.13,.55,leather);
+          for(let rail=-1;rail<=1;rail++)cylinder(wx+rail*.48,wy-.55,wz-.57,.035,.035,.82,gold,7);
+          cylinder(wx,wy-.17,wz-.57,.035,.035,1.0,gold,7);
+        }
+      }
+      // Arched entrance with stone jambs and a projecting lintel.
+      box(bx,h*.24,bz+d/2+.08,1.5,2.4,.2,leather);
+      for(const side of [-1,1])box(bx+side*.86,1.2,bz+d/2+.02,.18,2.55,.32,marble);
+      box(bx,2.52,bz+d/2+.02,1.95,.2,.34,gold);
       // rooftop parapet and small terrace
       if(rand()>.55){box(bx,h+.55,bz+d*.25,w*.8,.65,.35,pale);box(bx,h+.55,bz-d*.25,w*.8,.65,.35,pale);}
       buildingPositions.push({x:bx,z:bz,w,d,h});
@@ -337,8 +358,14 @@ try {
   // Simple terrain collision against building footprints
   const colliders=buildingPositions;
   function blocked(x,z){return colliders.some(b=>Math.abs(x-b.x)<b.w*.5+.45&&Math.abs(z-b.z)<b.d*.5+.45);}
-  let messageTimer=0;
-  function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.04);if(gameState.paused){renderer.render(scene,camera);return;}
+  let messageTimer=0,lastRenderAt=0;
+  const frameInterval=1000/60;
+  function frame(now=performance.now()){
+    requestAnimationFrame(frame);
+    if(now-lastRenderAt<frameInterval)return;
+    lastRenderAt=now;
+    const dt=Math.min(clock.getDelta(),.04);
+    if(gameState.paused){renderer.render(scene,camera);return;}
     let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),s=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
     const speed=keys.shift?12:keys.c?2.2:6;
     if(f||s){const len=Math.hypot(f,s)||1;f/=len;s/=len;const dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;const nx=player.position.x+dx,nz=player.position.z+dz;if(!blocked(nx,player.position.z))player.position.x=nx;if(!blocked(player.position.x,nz))player.position.z=nz;player.rotation.y=Math.atan2(-dx,-dz);}
@@ -354,7 +381,7 @@ try {
     renderer.render(scene,camera);
   }
   camera.position.set(0,7,15);frame();
-  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));});
+  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(renderScale());});
   const pause=document.createElement('button');pause.textContent='Ⅱ';Object.assign(pause.style,{position:'absolute',right:'14px',top:'104px',width:'42px',height:'42px',borderRadius:'10px',border:'1px solid #e6d0a0',background:'#152b38df',color:'white',fontSize:'18px'});pause.onclick=()=>{gameState.paused=!gameState.paused;pause.textContent=gameState.paused?'▶':'Ⅱ';notify(gameState.paused?'Paused':'Resumed');};root.appendChild(pause);
   const label=document.createElement('div');label.textContent='WASD / ARROWS MOVE  ·  DRAG TO LOOK  ·  SPACE JUMP  ·  SHIFT RUN  ·  C SNEAK';Object.assign(label.style,{position:'absolute',bottom:'12px',right:'14px',padding:'8px 11px',borderRadius:'10px',background:'#101b22b8',color:'#f3e6ca',fontSize:'10px',pointerEvents:'none'});root.appendChild(label);
 })();
