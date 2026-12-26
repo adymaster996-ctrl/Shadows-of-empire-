@@ -9,8 +9,8 @@
 #menu{display:none!important;position:fixed;inset:0;place-items:center;background:linear-gradient(120deg,#101a22ed,#25343be8);padding:18px}.card{width:min(460px,100%);padding:26px;border:1px solid #d7bd83aa;border-radius:20px;background:linear-gradient(145deg,#253943,#15232b);box-shadow:0 18px 60px #0008}h1{font: bold clamp(34px,8vw,48px)/.95 Georgia;color:#f0cd89;margin:0;text-shadow:0 3px 0 #5b4029}.eyebrow{font-size:10px;letter-spacing:.2em;color:#d8bd83;margin-bottom:14px}.sub{font-size:13px;line-height:1.6;color:#d3dcda;margin:16px 0 20px}#start{width:100%;padding:15px;background:linear-gradient(90deg,#a96e31,#f1d18a);border:0;border-radius:11px;font-weight:900;letter-spacing:.08em;color:#17232b}.note{font-size:11px;color:#aebfc0;line-height:1.5;margin-top:13px}#toast{position:fixed;bottom:155px;left:50%;transform:translateX(-50%);background:#101b22ed;border:1px solid #e4bd6b;border-radius:10px;padding:10px 14px;display:none;white-space:nowrap;pointer-events:none}
 </style></head><body>
 <canvas id="game"></canvas>
-<div id="hud"><div class="top"><div class="panel" id="mission"><b>THE FORGOTTEN ORDER</b><br>Explore the streets of Alexandria.</div><div class="panel right"><b>CHAPTER I</b><br>Alexandria · 48 BCE</div></div></div>
-<div id="lookzone" aria-label="Drag to look around"></div><div id="controls"><div id="dpad" aria-label="Movement arrows"><button data-dir="ArrowUp">▲</button><div><button data-dir="ArrowLeft">◀</button><button data-dir="ArrowDown">▼</button><button data-dir="ArrowRight">▶</button></div></div><div class="buttons"><button class="jumpbtn" data-action="jump">↑<small>JUMP</small></button><button data-action="run">»<small>SPRINT</small></button><button data-action="interact">△<small>USE</small></button></div></div><div id="toast"></div>
+<div id="hud"><div class="top"><div class="panel" id="mission"><b>THE FORGOTTEN ORDER</b><br>Explore the streets of Alexandria.</div><div class="panel right"><b>CHAPTER I</b><br>Alexandria · 48 BCE<br><span id="stealthStatus">UNDETECTED</span></div></div></div>
+<div id="lookzone" aria-label="Drag to look around"></div><div id="controls"><div id="dpad" aria-label="Movement arrows"><button data-dir="ArrowUp">▲</button><div><button data-dir="ArrowLeft">◀</button><button data-dir="ArrowDown">▼</button><button data-dir="ArrowRight">▶</button></div></div><div class="buttons"><button class="jumpbtn" data-action="jump">↑<small>JUMP</small></button><button data-action="run">»<small>SPRINT</small></button><button data-action="interact">△<small>USE</small></button><button data-action="stealth">◉<small>STEALTH</small></button></div></div><div id="toast"></div>
 <div id="menu"><div class="card"><div class="eyebrow">AN ORIGINAL OFFLINE ADVENTURE</div><h1>SHADOWS<br>OF EMPIRE</h1><div class="sub"><b>THE FORGOTTEN ORDER</b><br>Alexandria, 48 BCE. A city of sunlit stone, busy markets and secrets. Step into the streets as Cassian and find the hidden viewpoint.</div><button id="start">ENTER ALEXANDRIA</button><div class="note">Single-player · Offline · Touch and keyboard controls</div></div></div>
 <script>
 (()=>{'use strict';
@@ -138,7 +138,7 @@ function pmesh(mesh,x,y,z,sx,sy,sz,color,rz=0){
 
 function resize(){const aspect=Math.max(.45,Math.min(2.2,innerWidth/innerHeight));const longEdge=1100;let w,h;if(aspect>=1){w=longEdge;h=Math.max(272,Math.round(longEdge/aspect));}else{h=longEdge;w=Math.max(240,Math.round(longEdge*aspect));}canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}addEventListener('resize',resize);resize();
 const sand=[.72,.60,.43],stone=[.79,.69,.54],darkStone=[.43,.32,.23],roof=[.36,.25,.18],teal=[.18,.36,.37],cloth=[.12,.20,.27],gold=[.91,.68,.29],bronze=[.78,.56,.25];
-const player={x:-9,z:-12,jump:0,vy:0,angle:0,climbing:false,climbY:0},keys={},stickMove={x:0,y:0};let running=false,started=false,finished=false,last=0,time=0,walk=0,cameraYaw=.55,cameraPitch=.28;
+const player={x:-9,z:-12,jump:0,vy:0,angle:0,climbing:false,climbY:0},keys={},stickMove={x:0,y:0};let running=false,crouched=false,started=false,finished=false,last=0,time=0,walk=0,cameraYaw=.55,cameraPitch=.28,alertLevel=0;
 const buildings=[];
 for(let z=-135;z<=27;z+=18){buildings.push({x:-15,z,w:8.2,d:7,h:5.5+(Math.abs(z)%4)*.85});buildings.push({x:15,z:z-2,w:8.2,d:7,h:5.8+(Math.abs(z+1)%4)*.8});if(z%36===0){buildings.push({x:-25,z:z-3,w:7.2,d:7.2,h:6.2});buildings.push({x:25,z:z+2,w:7.2,d:7.2,h:6.0});}}
 function drawBuilding(b){
@@ -301,12 +301,15 @@ function drawNPC(x,z,color,scale=1){
  box(x,1.42*scale,z,.4*scale,.42*scale,.4*scale,[.56,.39,.27]);
  box(x,.16*scale,z-.03,.58*scale,.22*scale,.62*scale,[.17,.15,.13]);
 }
+const guards=[
+ {x:0,z:-10,baseZ:-10,minZ:-20,maxZ:2,dir:1,alert:0,alive:true},
+ {x:0,z:-52,baseZ:-52,minZ:-62,maxZ:-42,dir:-1,alert:0,alive:true},
+ {x:112,z:-48,baseZ:-48,minZ:-60,maxZ:-36,dir:1,alert:0,alive:true}
+];
 function drawExpansionActors(){
  for(const n of citizens)drawNPC(n.x,n.z,n.color,.9);
- for(const g of greekLeaders)if(g.hp>0){
-   drawNPC(g.x,g.z,[.42,.18,.13],1.12);
-   box(g.x,2.05,g.z,.72,.12,.72,[.78,.58,.22]);
- }
+ for(const g of greekLeaders)if(g.hp>0){drawNPC(g.x,g.z,[.42,.18,.13],1.12);box(g.x,2.05,g.z,.72,.12,.72,[.78,.58,.22]);}
+ for(const g of guards)if(g.alive){drawNPC(g.x,g.z,[.29,.32,.34],1.02);box(g.x,1.12,g.z-.24,.52,.62,.12,[.48,.38,.25]);box(g.x,1.78,g.z,.48,.12,.48,[.68,.53,.29]);}
 }
 
 function world(){gl.clearColor(.61,.75,.77,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);const dist=12.5,cam=[player.x+Math.sin(cameraYaw)*dist,4+cameraPitch*7,player.z+Math.cos(cameraYaw)*dist],target=[player.x,1.12+player.jump,player.z];vp=mul(perspective(1.02,canvas.width/canvas.height,.1,260),lookAt(cam,target));
@@ -453,7 +456,7 @@ if(player.climbing){
   if(player.climbY<=0&&forward<0){player.climbing=false;player.jump=0;}
  }
 }else if(Math.abs(forward)>.05){
- let speed=(running||keys.Shift?7:4.1)*dt;
+ let speed=(crouched?2.1:(running||keys.Shift?7:4.1))*dt;
  let direction=forward>0?1:-1;
  const nextX=player.x-Math.sin(player.angle)*speed*direction;
  const nextZ=player.z-Math.cos(player.angle)*speed*direction;
@@ -464,6 +467,10 @@ if(player.climbing){
 }
 player.x=Math.max(-35,Math.min(158,player.x));player.z=Math.max(-175,Math.min(42,player.z));
 if(!player.climbing){player.vy-=5.8*dt;player.jump=Math.max(0,player.jump+player.vy*dt);if(player.jump===0)player.vy=0;}
+let seen=false;
+for(const g of guards){if(!g.alive)continue;g.z+=g.dir*1.15*dt;if(g.z>g.maxZ||g.z<g.minZ)g.dir*=-1;const d=Math.hypot(player.x-g.x,player.z-g.z);if(d<(crouched?2.4:7.5)&&player.jump<.5){seen=true;g.alert=Math.min(1,g.alert+dt*(crouched?.12:.42));}else g.alert=Math.max(0,g.alert-dt*.24);}
+alertLevel=guards.reduce((m,g)=>Math.max(m,g.alert),0);
+const status=document.getElementById("stealthStatus");if(status)status.textContent=alertLevel>.72?"GUARD ALERT":alertLevel>.15?"SUSPICIOUS":crouched?"HIDDEN · CROUCHING":"UNDETECTED";
 if(!finished&&Math.hypot(player.x,player.z+23)<2.5){finished=true;mission.innerHTML='<b>CHAPTER I COMPLETE</b><br>You found the hidden viewpoint.';try{localStorage.setItem('soe_chapter1','1')}catch(e){}say('The viewpoint is yours. Chapter I complete!')}
 }
 function loop(now){if(!started)return;let dt=Math.min(.05,(now-last)/1000||.016);last=now;time+=dt;try{update(dt);world();if(gl.getError()!==gl.NO_ERROR)throw Error('WebGL GPU rendering error');requestAnimationFrame(loop)}catch(err){started=false;console.error('Game loop stopped:',err);toast.textContent='Graphics error: '+(err&&err.message?err.message:'unknown error');toast.style.display='block';toast.style.whiteSpace='normal';toast.style.maxWidth='85vw';}}
@@ -482,6 +489,7 @@ function interactExpansion(){
    else{contracts[1].done=true;say('Blacksmith contract accepted: bring materials to the forge.');}
    return true;
  }
+ const nearbyGuard=guards.find(g=>g.alive&&Math.hypot(player.x-g.x,player.z-g.z)<2.6);if(nearbyGuard){if(crouched){nearbyGuard.alive=false;say("Guard quietly disabled. Stay out of sight.");}else say("A guard is close. Crouch with ◉ before approaching.");return true;}
  if(activeRegion==='Alexandria'&&Math.hypot(player.x-40,player.z+150)<5){
    activeRegion='Rome';player.x=112;player.z=-12;player.angle=0;
    mission.innerHTML='<b>CHAPTER II · ROME</b><br>Explore the Roman Forum and meet its citizens.';
@@ -495,9 +503,9 @@ function interactExpansion(){
  return false;
 }
 
-function action(a){if(a==='interact'&&interactExpansion())return;if(a==='jump'&&player.jump===0){player.vy=5.5}if(a==='run'){running=true;clearTimeout(action.timer);action.timer=setTimeout(()=>running=false,850)}if(a==='interact'){const b=nearbyBuilding();if(b&&!player.climbing){player.climbing=true;player.climbY=Math.max(0,player.jump);player.vy=0;say('Climbing! Use ▲ to climb and ▼ to descend.');return}if(player.climbing){player.climbing=false;player.climbY=0;player.jump=0;say('You climbed down.');return}if(Math.hypot(player.x,player.z+23)<4){finished=true;mission.innerHTML='<b>CHAPTER I COMPLETE</b><br>You found the hidden viewpoint.';say('A new path opens beyond Alexandria.')}else say('Explore the main street and find the golden viewpoint.')}}
+function action(a){if(a==='stealth'){crouched=!crouched;running=false;say(crouched?"Stealth stance: move quietly.":"Standing up.");return}if(a==='interact'&&interactExpansion())return;if(a==='jump'&&player.jump===0){player.vy=5.5}if(a==='run'){running=true;clearTimeout(action.timer);action.timer=setTimeout(()=>running=false,850)}if(a==='interact'){const b=nearbyBuilding();if(b&&!player.climbing){player.climbing=true;player.climbY=Math.max(0,player.jump);player.vy=0;say('Climbing! Use ▲ to climb and ▼ to descend.');return}if(player.climbing){player.climbing=false;player.climbY=0;player.jump=0;say('You climbed down.');return}if(Math.hypot(player.x,player.z+23)<4){finished=true;mission.innerHTML='<b>CHAPTER I COMPLETE</b><br>You found the hidden viewpoint.';say('A new path opens beyond Alexandria.')}else say('Explore the main street and find the golden viewpoint.')}}
 document.querySelectorAll('[data-action]').forEach(el=>{el.addEventListener('pointerdown',e=>{e.preventDefault();action(el.dataset.action)})});
 const lookzone=document.getElementById('lookzone');let lookPointer=null,lastLook={x:0,y:0};lookzone.addEventListener('pointerdown',e=>{lookPointer=e.pointerId;lastLook={x:e.clientX,y:e.clientY};lookzone.setPointerCapture(lookPointer)});lookzone.addEventListener('pointermove',e=>{if(e.pointerId!==lookPointer)return;let dx=e.clientX-lastLook.x,dy=e.clientY-lastLook.y;lastLook={x:e.clientX,y:e.clientY};cameraYaw-=dx*.006;cameraPitch=Math.max(-.15,Math.min(.8,cameraPitch+dy*.0035))});function endLook(e){if(e.pointerId===lookPointer)lookPointer=null}lookzone.addEventListener('pointerup',endLook);lookzone.addEventListener('pointercancel',endLook);
-document.querySelectorAll('[data-dir]').forEach(el=>{const key=el.dataset.dir;el.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;try{el.setPointerCapture(e.pointerId)}catch(err){}},{passive:false});const stop=e=>{keys[key]=false};el.addEventListener('pointerup',stop);el.addEventListener('pointercancel',stop);el.addEventListener('lostpointercapture',stop)});addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;keys[e.key]=true;if(e.key===' '&&!e.repeat)action('jump');if(e.key==='e'&&!e.repeat)action('interact')});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;keys[e.key]=false});
+document.querySelectorAll('[data-dir]').forEach(el=>{const key=el.dataset.dir;el.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;try{el.setPointerCapture(e.pointerId)}catch(err){}},{passive:false});const stop=e=>{keys[key]=false};el.addEventListener('pointerup',stop);el.addEventListener('pointercancel',stop);el.addEventListener('lostpointercapture',stop)});addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;keys[e.key]=true;if(e.key===' '&&!e.repeat)action('jump');if(e.key==='e'&&!e.repeat)action('interact');if(e.key==='c'&&!e.repeat)action('stealth')});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;keys[e.key]=false});
 try{if(localStorage.getItem('soe_chapter1')==='1'){finished=true;mission.innerHTML='<b>CHAPTER I COMPLETE</b><br>You found the hidden viewpoint.'}}catch(e){}
 })();</script></body></html>
