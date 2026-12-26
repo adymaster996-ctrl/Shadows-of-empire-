@@ -159,6 +159,33 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.m
     const next=key?characterActions[key]:null;
     if(next&&next!==activeCharacterAction){next.reset().fadeIn(.18).play();if(activeCharacterAction)activeCharacterAction.fadeOut(.18);activeCharacterAction=next;}
   }
+  // Chapter 1 exploration objectives and discoverable seals
+  const gameState={quest:0,relics:0,paused:false};
+  const questPoints=[{x:-32,z:-58},{x:42,z:-12},{x:8,z:72}];
+  const relics=questPoints.map((p,i)=>{
+    cylinder(p.x,.38,p.z,.8,.95,.75,gold,16);
+    const orb=sphere(p.x,1.35,p.z,.42,.42,.42,mat('seal'+i,0x65c9d0,.24,.55));
+    const ring=mesh(new THREE.TorusGeometry(.65,.07,8,28),gold,p.x,1.35,p.z);ring.rotation.x=Math.PI/2;
+    return {orb,ring,x:p.x,z:p.z,found:false};
+  });
+  const archivist={x:30,z:18};
+  const tracker=document.createElement('div');
+  Object.assign(tracker.style,{position:'absolute',right:'14px',top:'14px',width:'min(245px,42vw)',padding:'12px',borderRadius:'12px',background:'#101b22df',border:'1px solid #d6bd8a77',color:'#f3e6ca',font:'12px Arial',pointerEvents:'none'});
+  root.appendChild(tracker);
+  const notice=document.createElement('div');
+  Object.assign(notice.style,{position:'absolute',left:'50%',top:'22%',transform:'translateX(-50%)',padding:'12px 18px',borderRadius:'12px',background:'#101b22ed',border:'1px solid #d6bd8a',color:'#fff0cf',font:'14px Georgia',display:'none',textAlign:'center',pointerEvents:'none'});
+  root.appendChild(notice);
+  function notify(t){notice.textContent=t;notice.style.display='block';clearTimeout(notify.timer);notify.timer=setTimeout(()=>notice.style.display='none',2600);}
+  function updateTracker(){const title=gameState.quest===0?'THE LOST CHRONICLE':gameState.quest===1?'RECOVER THE THREE SEALS':'CHAPTER COMPLETE';const desc=gameState.quest===0?'Find the archivist near the market and press E.':gameState.quest===1?'Explore the temple, market and harbour. Find all three glowing seals.':'The Chronicle is restored. Keep exploring Alexandria.';tracker.innerHTML='<b style="color:#f3d69a;letter-spacing:1px">'+title+'</b><div style="margin-top:8px;line-height:1.45">'+desc+'</div><div style="margin-top:8px;color:#e7c477">SEALS '+gameState.relics+'/3</div><div style="font-size:10px;margin-top:7px;color:#c6c0b4">Press E or tap INTERACT nearby</div>';}
+  updateTracker();
+  function interact(){
+    const distance=(x,z)=>Math.hypot(player.position.x-x,player.position.z-z);
+    if(gameState.quest===0&&distance(archivist.x,archivist.z)<5){gameState.quest=1;notify('Archivist: Three ancient seals are hidden across Alexandria. Find them.');updateTracker();return;}
+    const seal=relics.find(r=>!r.found&&distance(r.x,r.z)<4);
+    if(seal&&gameState.quest===1){seal.found=true;seal.orb.visible=false;seal.ring.visible=false;gameState.relics++;if(gameState.relics===3){gameState.quest=2;notify('Chapter complete! You restored the Chronicle.');}else notify('Seal discovered · '+gameState.relics+' of 3');updateTracker();try{localStorage.setItem('soe_odyssey_progress',JSON.stringify({quest:gameState.quest,relics:gameState.relics}));}catch(e){}return;}
+    notify('Explore the city to find the next objective.');
+  }
+  addEventListener('keydown',e=>{if(e.key.toLowerCase()==='e'&&!e.repeat)interact();});
   // Camera follow and movement
   let yaw=0,pitch=.28,move={};let jumpV=0,vertical=0,clock=new THREE.Clock();
   const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();});
@@ -169,6 +196,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.m
   renderer.domElement.addEventListener('pointerup',()=>dragging=false);
   const hud=document.createElement('div');hud.innerHTML='<div style="font:700 13px Georgia;letter-spacing:2px;color:#f3d69a">SHADOWS OF EMPIRE</div><div style="font-size:11px;color:#eee;margin-top:5px">ALEXANDRIA · 48 BCE &nbsp; | &nbsp; EXPLORATION</div><div id="region-note" style="font-size:11px;color:#f4e2bd;margin-top:8px">Explore the city and its harbour</div>';
   Object.assign(hud.style,{position:'absolute',top:'14px',left:'14px',padding:'12px 15px',background:'#101b22c9',border:'1px solid #d6bd8a77',borderRadius:'12px',pointerEvents:'none'});root.appendChild(hud);
+  const interactButton=document.createElement('button');interactButton.id='interact-button';interactButton.textContent='INTERACT';Object.assign(interactButton.style,{position:'absolute',right:'18px',bottom:'24px',height:'54px',padding:'0 18px',borderRadius:'14px',border:'1px solid #e6d0a0',background:'#152b38df',color:'white',fontWeight:'800',touchAction:'none'});interactButton.addEventListener('pointerdown',e=>{e.preventDefault();interact();});root.appendChild(interactButton);
   const controls=document.createElement('div');controls.innerHTML='<div id="move-pad" style="display:grid;grid-template-columns:repeat(3,48px);gap:5px"><span></span><button data-k="w">▲</button><span></span><button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button></div><div style="display:flex;gap:7px"><button data-k="shift">RUN</button><button data-k=" ">JUMP</button><button data-k="c">SNEAK</button></div>';
   Object.assign(controls.style,{position:'absolute',left:'13px',bottom:'15px',display:'flex',gap:'18px',alignItems:'end',pointerEvents:'auto'});root.appendChild(controls);
   controls.querySelectorAll('button').forEach(b=>{Object.assign(b.style,{minWidth:'48px',height:'46px',borderRadius:'12px',border:'1px solid #e6d0a0',background:'#152b38df',color:'white',fontWeight:'800',touchAction:'none'});const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>keys[k]=false);});
@@ -179,7 +207,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.m
   const colliders=buildingPositions;
   function blocked(x,z){return colliders.some(b=>Math.abs(x-b.x)<b.w*.5+.45&&Math.abs(z-b.z)<b.d*.5+.45);}
   let messageTimer=0;
-  function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.04);
+  function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.04);if(gameState.paused){renderer.render(scene,camera);return;}
     let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),s=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
     const speed=keys.shift?12:keys.c?2.2:6;
     if(f||s){const len=Math.hypot(f,s)||1;f/=len;s/=len;const dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;const nx=player.position.x+dx,nz=player.position.z+dz;if(!blocked(nx,player.position.z))player.position.x=nx;if(!blocked(player.position.x,nz))player.position.z=nz;player.rotation.y=Math.atan2(-dx,-dz);}
@@ -187,11 +215,13 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.m
     jumpV-=18*dt;vertical=Math.max(0,vertical+jumpV*dt);if(vertical===0)jumpV=0;player.position.y=vertical;
     body.position.y=Math.sin(performance.now()*.009)*(f||s?0.035:0);
     setCharacterMotion(!!(f||s),!!keys.shift);if(characterMixer)characterMixer.update(dt);
+    relics.forEach((r,i)=>{if(!r.found){r.orb.rotation.y+=dt*.8;r.ring.rotation.z+=dt*.6;r.orb.position.y=1.35+Math.sin(performance.now()*.002+i)*.12;}});
     camera.position.set(player.position.x+Math.sin(yaw)*13,player.position.y+5.2+pitch*5,player.position.z+Math.cos(yaw)*13);
     camera.lookAt(player.position.x,1.1+player.position.y,player.position.z);
     renderer.render(scene,camera);
   }
   camera.position.set(0,7,15);frame();
   addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));});
+  const pause=document.createElement('button');pause.textContent='Ⅱ';Object.assign(pause.style,{position:'absolute',right:'14px',top:'104px',width:'42px',height:'42px',borderRadius:'10px',border:'1px solid #e6d0a0',background:'#152b38df',color:'white',fontSize:'18px'});pause.onclick=()=>{gameState.paused=!gameState.paused;pause.textContent=gameState.paused?'▶':'Ⅱ';notify(gameState.paused?'Paused':'Resumed');};root.appendChild(pause);
   const label=document.createElement('div');label.textContent='WASD / ARROWS MOVE  ·  DRAG TO LOOK  ·  SPACE JUMP  ·  SHIFT RUN  ·  C SNEAK';Object.assign(label.style,{position:'absolute',bottom:'12px',right:'14px',padding:'8px 11px',borderRadius:'10px',background:'#101b22b8',color:'#f3e6ca',fontSize:'10px',pointerEvents:'none'});root.appendChild(label);
 })();
