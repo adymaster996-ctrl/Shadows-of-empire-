@@ -328,10 +328,24 @@ const contracts=[
  {name:'The Roman Forum',kind:'story',done:false}
 ];
 let activeRegion='Alexandria';
+function drawActorMesh(mesh,x,y,z,sx,sy,sz,color,angle=0){
+ let pair=meshBuffers.get(mesh);
+ if(!pair){pair={p:gl.createBuffer(),n:gl.createBuffer()};gl.bindBuffer(gl.ARRAY_BUFFER,pair.p);gl.bufferData(gl.ARRAY_BUFFER,mesh.positions,gl.STATIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,pair.n);gl.bufferData(gl.ARRAY_BUFFER,mesh.normals,gl.STATIC_DRAW);meshBuffers.set(mesh,pair);}
+ const c=Math.cos(angle),q=Math.sin(angle),m=new Float32Array([c*sx,0,-q*sx,0,0,sy,0,0,q*sz,0,c*sz,0,x,y,z,1]);
+ gl.bindBuffer(gl.ARRAY_BUFFER,pair.p);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,0,0);
+ gl.bindBuffer(gl.ARRAY_BUFFER,pair.n);gl.vertexAttribPointer(nLoc,3,gl.FLOAT,false,0,0);
+ gl.uniformMatrix4fv(mLoc,false,mul(vp,m));gl.uniform3fv(cLoc,color);gl.drawArrays(gl.TRIANGLES,0,mesh.count);
+}
 function drawNPC(x,z,color,scale=1){
- box(x,.62*scale,z,.48*scale,1.24*scale,.42*scale,color);
- box(x,1.42*scale,z,.4*scale,.42*scale,.4*scale,[.56,.39,.27]);
- box(x,.16*scale,z-.03,.58*scale,.22*scale,.62*scale,[.17,.15,.13]);
+ const skin=[.48,.34,.25],cloth=color,leather=[.25,.16,.10],trim=[.72,.55,.31];
+ drawActorMesh(torsoMesh,x,.98*scale,z,.70*scale,1.02*scale,.68*scale,cloth);
+ drawActorMesh(limbMesh,x-.40*scale,.66*scale,z,.23*scale,.72*scale,.22*scale,cloth,-.08);
+ drawActorMesh(limbMesh,x+.40*scale,.66*scale,z,.23*scale,.72*scale,.22*scale,cloth,.08);
+ drawActorMesh(limbMesh,x-.18*scale,.23*scale,z,.24*scale,.48*scale,.25*scale,leather);
+ drawActorMesh(limbMesh,x+.18*scale,.23*scale,z,.24*scale,.48*scale,.25*scale,leather);
+ drawActorMesh(headMesh,x,1.63*scale,z,.34*scale,.39*scale,.32*scale,skin);
+ box(x,1.37*scale,z,.52*scale,.12*scale,.48*scale,trim);
+ box(x,.08*scale,z,.58*scale,.14*scale,.58*scale,leather);
 }
 const guards=[
  {x:0,z:-10,baseZ:-10,minZ:-20,maxZ:2,dir:1,alert:0,alive:true},
@@ -344,7 +358,7 @@ function drawExpansionActors(){
  for(const g of guards)if(g.alive){drawNPC(g.x,g.z,[.29,.32,.34],1.02);box(g.x,1.12,g.z-.24,.52,.62,.12,[.48,.38,.25]);box(g.x,1.78,g.z,.48,.12,.48,[.68,.53,.29]);}
 }
 
-function world(){gl.clearColor(.61,.75,.77,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);const dist=12.5,cam=[player.x+Math.sin(cameraYaw)*dist,4+cameraPitch*7,player.z+Math.cos(cameraYaw)*dist],target=[player.x,1.12+player.jump,player.z];vp=mul(perspective(1.02,canvas.width/canvas.height,.1,260),lookAt(cam,target));
+function world(){gl.clearColor(.72,.79,.80,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);const dist=12.5,cam=[player.x+Math.sin(cameraYaw)*dist,4+cameraPitch*7,player.z+Math.cos(cameraYaw)*dist],target=[player.x,1.12+player.jump,player.z];vp=mul(perspective(1.02,canvas.width/canvas.height,.1,260),lookAt(cam,target));
 if(worldReady){renderStaticWorld();drawPerson();drawExpansionActors();return;}collectingStatic=true;
 box(0,-.35,-55,88,.7,220,sand);box(0,-.01,-55,9,.12,205,[.58,.45,.31]);box(0,.04,-55,6.4,.1,205,[.68,.56,.42]);
 // Surrounding mainland: broad terrain beyond the city walls on both sides and behind.
