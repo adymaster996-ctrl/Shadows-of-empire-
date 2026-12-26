@@ -238,7 +238,7 @@ try {
     rootActor.scale.setScalar(scale);
     return {root:rootActor,rig,arms,forearms,legs,calves,capePivot,headPivot,phase:0,walking:!!options.walking};
   }
-  const hero=makeActor({scale:1,tunic:actorMats.blue,cape:actorMats.red}),player=hero.root;scene.add(player);const body=hero.rig;
+  const hero=makeActor({scale:1.14,tunic:actorMats.blue,cape:actorMats.red}),player=hero.root;scene.add(player);const body=hero.rig;
   const citizens=[],citizenLooks=[[actorMats.linen,actorMats.red],[actorMats.red,actorMats.blue],[actorMats.blue,actorMats.linen],[actorMats.leather,actorMats.red],[actorMats.linen,actorMats.blue],[actorMats.red,actorMats.linen],[actorMats.blue,actorMats.red],[actorMats.leather,actorMats.linen],[actorMats.linen,actorMats.leather],[actorMats.red,actorMats.blue]];
   const citizenSpots=[[-8,-42],[9,-30],[-15,-15],[15,-4],[-25,-72],[24,-88],[-7,18],[18,32],[-28,8],[30,-112]];
   citizenSpots.forEach((p,i)=>{const npc=makeActor({scale:.88+(i%3)*.06,tunic:citizenLooks[i][0],cape:citizenLooks[i][1],walking:true});npc.root.position.set(p[0],0,p[1]);scene.add(npc.root);citizens.push({...npc,homeX:p[0],homeZ:p[1],phase:i*1.7,speed:.45+(i%4)*.12});});
@@ -349,8 +349,8 @@ try {
     const t=performance.now()*.001;animateActor(hero,t,!!(f||s),hero.speed||1);
     citizens.forEach(npc=>{const phase=t*npc.speed+npc.phase;npc.root.position.x=npc.homeX+Math.sin(phase*.45)*1.7;npc.root.position.z=npc.homeZ+Math.cos(phase*.45)*1.7;npc.root.rotation.y=Math.atan2(Math.sin(phase*.45),Math.cos(phase*.45));animateActor(npc,t,true,.55);});
     relics.forEach((r,i)=>{if(!r.found){r.orb.rotation.y+=dt*.8;r.ring.rotation.z+=dt*.6;r.orb.position.y=1.35+Math.sin(performance.now()*.002+i)*.12;}});
-    camera.position.set(player.position.x+Math.sin(yaw)*13,player.position.y+5.2+pitch*5,player.position.z+Math.cos(yaw)*13);
-    camera.lookAt(player.position.x,1.1+player.position.y,player.position.z);
+    camera.position.set(player.position.x+Math.sin(yaw)*9.2,player.position.y+3.9+pitch*4,player.position.z+Math.cos(yaw)*9.2);
+    camera.lookAt(player.position.x,1.28+player.position.y,player.position.z);
     renderer.render(scene,camera);
   }
   camera.position.set(0,7,15);frame();
