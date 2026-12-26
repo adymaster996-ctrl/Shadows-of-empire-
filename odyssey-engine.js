@@ -1,11 +1,13 @@
 // Load Three.js with a CDN fallback. A failed remote import previously left
 // the old HUD visible over an empty background on some mobile browsers.
-let THREE;
+let THREE, GLTFLoader;
 try {
   THREE = await import('https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js');
+  ({GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/loaders/GLTFLoader.js'));
 } catch (primaryError) {
   try {
     THREE = await import('https://unpkg.com/three@0.169.0/build/three.module.js');
+    ({GLTFLoader}=await import('https://unpkg.com/three@0.169.0/examples/jsm/loaders/GLTFLoader.js'));
   } catch (fallbackError) {
     document.body.innerHTML = '<main style="min-height:100vh;display:grid;place-items:center;background:#17232b;color:#f3e6ca;font:16px system-ui;padding:24px;text-align:center"><div><h2>SHADOWS OF EMPIRE</h2><p>The 3D engine could not download. Check your internet connection, then reload the page.</p><button onclick="location.reload()" style="padding:12px 20px;border-radius:10px;border:0;background:#d7ad69;color:#17232b;font-weight:800">RELOAD GAME</button></div></main>';
     throw fallbackError;
@@ -269,6 +271,21 @@ try {
     return {root:rootActor,rig,arms,forearms,legs,calves,capePivot,headPivot,phase:0,walking:!!options.walking};
   }
   const hero=makeActor({scale:1.24,tunic:actorMats.blue,cape:actorMats.red}),player=hero.root;scene.add(player);const body=hero.rig;
+  // CC0 skinned humanoid with authored idle/walk/look animation clips.
+  let heroMixer=null,heroActions={},heroCurrentAction=null,heroModelReady=false;
+  new GLTFLoader().load('https://tevy.dev/models/casual-walker/v1/lod0.glb',gltf=>{
+    const model=gltf.scene;model.scale.setScalar(1.48);model.rotation.y=Math.PI;
+    model.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;if(n.material){n.material=n.material.clone();const name=(n.name||'').toLowerCase();if(name.includes('hood')||name.includes('shirt')||name.includes('top'))n.material.color.set(0x344c60);if(name.includes('jean')||name.includes('pant'))n.material.color.set(0x343b43);}}});
+    player.add(model);body.visible=false;heroMixer=new THREE.AnimationMixer(model);
+    for(const clip of gltf.animations){const key=clip.name.toLowerCase().replace(/[^a-z]/g,'');if(key.includes('idle'))heroActions.idle=heroMixer.clipAction(clip);if(key.includes('walk'))heroActions.walk=heroMixer.clipAction(clip);if(key.includes('look'))heroActions.look=heroMixer.clipAction(clip);}
+    heroCurrentAction=heroActions.idle||heroActions.look||Object.values(heroActions)[0]||null;if(heroCurrentAction)heroCurrentAction.play();heroModelReady=true;
+    console.info('Animated hero loaded',gltf.animations.map(c=>c.name));
+  },undefined,e=>console.warn('Animated hero unavailable; procedural fallback remains',e));
+  function updateHeroAnimation(moving,dt){
+    if(!heroMixer)return;const next=moving?(heroActions.walk||heroActions.idle):(heroActions.idle||heroActions.look);
+    if(next&&next!==heroCurrentAction){next.reset().fadeIn(.2).play();if(heroCurrentAction)heroCurrentAction.fadeOut(.2);heroCurrentAction=next;}
+    heroMixer.update(dt);
+  }
   const citizens=[],citizenLooks=[[actorMats.linen,actorMats.red],[actorMats.red,actorMats.blue],[actorMats.blue,actorMats.linen],[actorMats.leather,actorMats.red],[actorMats.linen,actorMats.blue],[actorMats.red,actorMats.linen],[actorMats.blue,actorMats.red],[actorMats.leather,actorMats.linen],[actorMats.linen,actorMats.leather],[actorMats.red,actorMats.blue]];
   const citizenSpots=[[-8,-42],[9,-30],[-15,-15],[15,-4],[-25,-72],[24,-88],[-7,18],[18,32],[-28,8],[30,-112]];
   citizenSpots.forEach((p,i)=>{const npc=makeActor({scale:.88+(i%3)*.06,tunic:citizenLooks[i][0],cape:citizenLooks[i][1],walking:true});npc.root.position.set(p[0],0,p[1]);scene.add(npc.root);citizens.push({...npc,homeX:p[0],homeZ:p[1],phase:i*1.7,speed:.45+(i%4)*.12});});
@@ -386,7 +403,7 @@ try {
     jumpV-=18*dt;vertical=Math.max(0,vertical+jumpV*dt);if(vertical===0)jumpV=0;player.position.y=vertical;
     setCharacterMotion(!!(f||s),!!keys.shift);
     const region=document.getElementById('region-note');if(region){const x=player.position.x,z=player.position.z;region.textContent=x>90?'EASTERN DISTRICT':x< -90?'WESTERN DISTRICT':z>85?'ALEXANDRIA HARBOUR':z< -120?'NORTHERN WALL':'ALEXANDRIA · CITY DISTRICT';}
-    const t=performance.now()*.001;animateActor(hero,t,!!(f||s),hero.speed||1);
+    const t=performance.now()*.001;if(heroModelReady)updateHeroAnimation(!!(f||s),dt);else animateActor(hero,t,!!(f||s),hero.speed||1);
     citizens.forEach(npc=>{const phase=t*npc.speed+npc.phase;npc.root.position.x=npc.homeX+Math.sin(phase*.45)*1.7;npc.root.position.z=npc.homeZ+Math.cos(phase*.45)*1.7;npc.root.rotation.y=Math.atan2(Math.sin(phase*.45),Math.cos(phase*.45));animateActor(npc,t,true,.55);});
     relics.forEach((r,i)=>{if(!r.found){r.orb.rotation.y+=dt*.8;r.ring.rotation.z+=dt*.6;r.orb.position.y=1.35+Math.sin(performance.now()*.002+i)*.12;}});
     camera.position.set(player.position.x+Math.sin(yaw)*7.1,player.position.y+3.15+pitch*3.2,player.position.z+Math.cos(yaw)*7.1);
