@@ -238,18 +238,28 @@ try {
     }
     const nose=headPart(new THREE.ConeGeometry(.043,.12,8),skinMat,0,1.985,-.205);nose.rotation.x=-.18;
     headPart(new THREE.BoxGeometry(.075,.018,.018),actorMats.hair,0,1.91,-.184);
-    // Bronze Corinthian-inspired open-face helmet with cheek guards and crest.
-    const helmet=headPart(new THREE.SphereGeometry(.218,28,18,0,Math.PI*2,0,Math.PI*.53),bronze,0,2.17,0);
-    const browBand=headPart(new THREE.TorusGeometry(.208,.028,8,28,Math.PI*1.12),actorMats.gold,0,2.12,-.01);browBand.rotation.z=Math.PI*.94;
-    for(const side of [-1,1]){
-      const guard=headPart(new THREE.BufferGeometry(),bronze,side*.17,1.99,.015);
-      const shape=new THREE.Shape();shape.moveTo(0,.1);shape.lineTo(side*.12,-.02);shape.lineTo(side*.105,-.27);shape.lineTo(side*.025,-.20);shape.closePath();
-      const guardMesh=headPart(new THREE.ShapeGeometry(shape),bronze,side*.12,2.02,-.01);guardMesh.rotation.y=side*.12;
-      headEll(side*.17,1.93,.02,.035,.06,.035,actorMats.gold);
+    // Period-appropriate headwear is optional: civilians and the hero are bare-headed;
+    // only designated guards wear the bronze Corinthian-style helmet.
+    if(options.helmet){
+      headPart(new THREE.SphereGeometry(.218,28,18,0,Math.PI*2,0,Math.PI*.53),bronze,0,2.17,0);
+      const browBand=headPart(new THREE.TorusGeometry(.208,.028,8,28,Math.PI*1.12),actorMats.gold,0,2.12,-.01);browBand.rotation.z=Math.PI*.94;
+      for(const side of [-1,1]){
+        const shape=new THREE.Shape();shape.moveTo(0,.1);shape.lineTo(side*.12,-.02);shape.lineTo(side*.105,-.27);shape.lineTo(side*.025,-.20);shape.closePath();
+        const guardMesh=headPart(new THREE.ShapeGeometry(shape),bronze,side*.12,2.02,-.01);guardMesh.rotation.y=side*.12;
+        headEll(side*.17,1.93,.02,.035,.06,.035,actorMats.gold);
+      }
+      headPart(new THREE.BoxGeometry(.09,.12,.11),actorMats.gold,0,2.34,.01);
+      const plume=headPart(new THREE.SphereGeometry(.12,16,12),actorMats.red,0,2.48,.015);plume.scale.set(.55,1.7,1.8);
+      for(let i=-2;i<=2;i++){const feather=headPart(new THREE.CapsuleGeometry(.035,.28,4,8),actorMats.red,i*.045,2.55,.025);feather.rotation.z=i*.09;}
+    }else{
+      // Short, sculpted curls and tied-back hair visible on ordinary citizens.
+      headEll(0,2.17,.045,.205,.12,.17,actorMats.hair);
+      for(let n=0;n<7;n++){
+        const a=(n/6)*Math.PI;
+        headEll(Math.cos(a)*.17,2.13+Math.sin(a)*.075,.07,.055,.06,.055,actorMats.hair);
+      }
+      headPart(new THREE.BoxGeometry(.25,.045,.055),actorMats.leather,0,2.12,.09);
     }
-    const crestBase=headPart(new THREE.BoxGeometry(.09,.12,.11),actorMats.gold,0,2.34,.01);
-    const plume=headPart(new THREE.SphereGeometry(.12,16,12),actorMats.red,0,2.48,.015);plume.scale.set(.55,1.7,1.8);
-    for(let i=-2;i<=2;i++){const feather=headPart(new THREE.CapsuleGeometry(.035,.28,4,8),actorMats.red,i*.045,2.55,.025);feather.rotation.z=i*.09;}
     // Jointed arms with cloth upper sleeves, skin forearms, bronze bracers and hands.
     const arms=[],forearms=[],legs=[],calves=[];
     for(const side of [-1,1]){
@@ -285,16 +295,16 @@ try {
     rootActor.scale.setScalar(scale);
     return {root:rootActor,rig,arms,forearms,legs,calves,capePivot,headPivot,phase:0,walking:!!options.walking};
   }
-  const hero=makeActor({scale:1.24,tunic:actorMats.blue,cape:actorMats.red}),player=hero.root;scene.add(player);const body=hero.rig;
+  const hero=makeActor({scale:1.24,tunic:actorMats.blue,cape:actorMats.red,helmet:false}),player=hero.root;scene.add(player);const body=hero.rig;
   // Ancient Greek hero: keep the purpose-built period costume model.
   // Never replace it with the modern casual-walker placeholder.
   const heroModelReady=false;
   function updateHeroAnimation(moving,dt){}
   const citizens=[],citizenLooks=[[actorMats.linen,actorMats.red],[actorMats.red,actorMats.blue],[actorMats.blue,actorMats.linen],[actorMats.leather,actorMats.red],[actorMats.linen,actorMats.blue],[actorMats.red,actorMats.linen],[actorMats.blue,actorMats.red],[actorMats.leather,actorMats.linen],[actorMats.linen,actorMats.leather],[actorMats.red,actorMats.blue]];
   const citizenSpots=[[-8,-42],[9,-30],[-15,-15],[15,-4],[-25,-72],[24,-88],[-7,18],[18,32],[-28,8],[30,-112]];
-  citizenSpots.forEach((p,i)=>{const npc=makeActor({scale:.88+(i%3)*.06,tunic:citizenLooks[i][0],cape:citizenLooks[i][1],walking:true});npc.root.position.set(p[0],0,p[1]);scene.add(npc.root);citizens.push({...npc,homeX:p[0],homeZ:p[1],phase:i*1.7,speed:.45+(i%4)*.12});});
+  citizenSpots.forEach((p,i)=>{const npc=makeActor({scale:.88+(i%3)*.06,tunic:citizenLooks[i][0],cape:citizenLooks[i][1],helmet:i===3||i===7,walking:true});npc.root.position.set(p[0],0,p[1]);scene.add(npc.root);citizens.push({...npc,homeX:p[0],homeZ:p[1],phase:i*1.7,speed:.45+(i%4)*.12});});
   // Visible archivist who gives the opening chapter objective.
-  const archivistActor=makeActor({scale:1.02,tunic:actorMats.linen,cape:actorMats.red});
+  const archivistActor=makeActor({scale:1.02,tunic:actorMats.linen,cape:actorMats.red,helmet:false});
   archivistActor.root.position.set(30,0,18);
   archivistActor.root.rotation.y=Math.PI*.72;
   scene.add(archivistActor.root);
