@@ -47,7 +47,7 @@ try {
   scene.fog = new THREE.Fog(0x9fc4d0,155,470);
   // Cinematic Mediterranean sky gradient and warm sun disc.
   const skyGeo=new THREE.SphereGeometry(620,32,20);
-  const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 vPos; void main(){vPos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'varying vec3 vPos; void main(){float h=normalize(vPos).y; vec3 horizon=vec3(0.78,0.83,0.82); vec3 zenith=vec3(0.19,0.43,0.68); float t=smoothstep(-0.12,0.72,h); vec3 c=mix(horizon,zenith,t); c=mix(c,vec3(0.95,0.72,0.48),smoothstep(0.10,-0.18,h)*0.18); gl_FragColor=vec4(c,1.0);}'});
+  const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 vPos; void main(){vPos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'varying vec3 vPos; void main(){float h=normalize(vPos).y; vec3 horizon=vec3(0.78,0.83,0.82); vec3 zenith=vec3(0.19,0.43,0.68); float t=smoothstep(-0.12,0.72,h); vec3 c=mix(horizon,zenith,t); c=mix(c,vec3(0.95,0.72,0.48),(1.0-smoothstep(-0.18,0.10,h))*0.18); gl_FragColor=vec4(c,1.0);}'});
   const sky=new THREE.Mesh(skyGeo,skyMat);sky.renderOrder=-10;scene.add(sky);
   const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(8,20,16),new THREE.MeshBasicMaterial({color:0xffe0a0}));sunDisc.position.set(-175,112,-210);scene.add(sunDisc);
   // Soft layered clouds and distant birds break up the empty sky without heavy textures.
