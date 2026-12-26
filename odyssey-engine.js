@@ -83,7 +83,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.m
   function amphora(x,z,scale=1){
     const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
     const body=mesh(new THREE.SphereGeometry(.48,16,12),canvasMats[3],0,.52,0,g);body.scale.set(.78,1.15,.78);
-    cylinder(0,1.04,0,.22,.25,.16,canvasMats[3],12,g);cylinder(0,1.14,0,.14,.16,.12,g);
+    cylinder(0,1.04,0,.22,.25,.16,canvasMats[3],12,g);cylinder(0,1.14,0,.14,.16,.12,canvasMats[3],12,g);
     for(const side of [-1,1]){const handle=mesh(new THREE.TorusGeometry(.22,.045,7,12,Math.PI),canvasMats[3],side*.30,.72,0,g);handle.rotation.z=side*.55;}
     g.scale.setScalar(scale);return g;
   }
@@ -197,6 +197,24 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.m
   const citizens=[],citizenLooks=[[actorMats.linen,actorMats.red],[actorMats.red,actorMats.blue],[actorMats.blue,actorMats.linen],[actorMats.leather,actorMats.red],[actorMats.linen,actorMats.blue],[actorMats.red,actorMats.linen],[actorMats.blue,actorMats.red],[actorMats.leather,actorMats.linen],[actorMats.linen,actorMats.leather],[actorMats.red,actorMats.blue]];
   const citizenSpots=[[-8,-42],[9,-30],[-15,-15],[15,-4],[-25,-72],[24,-88],[-7,18],[18,32],[-28,8],[30,-112]];
   citizenSpots.forEach((p,i)=>{const npc=makeActor({scale:.88+(i%3)*.06,tunic:citizenLooks[i][0],cape:citizenLooks[i][1],walking:true});npc.root.position.set(p[0],0,p[1]);scene.add(npc.root);citizens.push({...npc,homeX:p[0],homeZ:p[1],phase:i*1.7,speed:.45+(i%4)*.12});});
+  // Visible archivist who gives the opening chapter objective.
+  const archivistActor=makeActor({scale:1.02,tunic:actorMats.linen,cape:actorMats.red});
+  archivistActor.root.position.set(30,0,18);
+  archivistActor.root.rotation.y=Math.PI*.72;
+  scene.add(archivistActor.root);
+  // Discoverable viewpoints at the city's major landmarks.
+  const viewpoints=[
+    {name:'TEMPLE OF ATHENA',x:-48,z:-85,found:false},
+    {name:'THE GRAND ARENA',x:56,z:-40,found:false},
+    {name:'ALEXANDRIA HARBOUR',x:0,z:110,found:false}
+  ];
+  viewpoints.forEach((v,i)=>{
+    cylinder(v.x,.7,v.z,2.3,2.5,1.4,marble,16);
+    v.marker=mesh(new THREE.TorusGeometry(1.2,.09,8,24),gold,v.x,1.55,v.z);
+    v.marker.rotation.x=Math.PI/2;
+    v.beacon=sphere(v.x,2.0,v.z,.24,.24,.24,mat('viewpointBeacon'+i,0x70d9df,.25,.4));
+  });
+  let discoveredViewpoints=0;
   function setCharacterMotion(moving,running){hero.walking=moving;hero.speed=running?1.65:1;}
   function animateActor(actor,time,active,speed=1){
     const phase=time*8*speed+actor.phase,swing=active?Math.sin(phase)*.58:Math.sin(time*1.6+actor.phase)*.025;
@@ -243,6 +261,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.m
   updateTracker();
   function interact(){
     const distance=(x,z)=>Math.hypot(player.position.x-x,player.position.z-z);
+    const nearbyView=viewpoints.find(v=>!v.found&&distance(v.x,v.z)<5);
+    if(nearbyView){nearbyView.found=true;discoveredViewpoints++;nearbyView.marker.material=gold;nearbyView.beacon.material=gold;notify('Viewpoint discovered: '+nearbyView.name+' · '+discoveredViewpoints+'/3');updateTracker();return;}
     if(gameState.quest===0&&distance(archivist.x,archivist.z)<5){gameState.quest=1;saveProgress();notify('Archivist: Three ancient seals are hidden across Alexandria. Find them.');updateTracker();return;}
     const seal=relics.find(r=>!r.found&&distance(r.x,r.z)<4);
     if(seal&&gameState.quest===1){seal.found=true;seal.orb.visible=false;seal.ring.visible=false;gameState.relics++;if(gameState.relics===3){gameState.quest=2;notify('Chapter complete! You restored the Chronicle.');}else notify('Seal discovered · '+gameState.relics+' of 3');updateTracker();saveProgress();return;}
@@ -277,6 +297,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.m
     if(keys[' ']&&vertical<=0)jumpV=7.4;
     jumpV-=18*dt;vertical=Math.max(0,vertical+jumpV*dt);if(vertical===0)jumpV=0;player.position.y=vertical;
     setCharacterMotion(!!(f||s),!!keys.shift);
+    const region=document.getElementById('region-note');if(region){const x=player.position.x,z=player.position.z;region.textContent=x>90?'EASTERN DISTRICT':x< -90?'WESTERN DISTRICT':z>85?'ALEXANDRIA HARBOUR':z< -120?'NORTHERN WALL':'ALEXANDRIA · CITY DISTRICT';}
     const t=performance.now()*.001;animateActor(hero,t,!!(f||s),hero.speed||1);
     citizens.forEach(npc=>{const phase=t*npc.speed+npc.phase;npc.root.position.x=npc.homeX+Math.sin(phase*.45)*1.7;npc.root.position.z=npc.homeZ+Math.cos(phase*.45)*1.7;npc.root.rotation.y=Math.atan2(Math.sin(phase*.45),Math.cos(phase*.45));animateActor(npc,t,true,.55);});
     relics.forEach((r,i)=>{if(!r.found){r.orb.rotation.y+=dt*.8;r.ring.rotation.z+=dt*.6;r.orb.position.y=1.35+Math.sin(performance.now()*.002+i)*.12;}});
