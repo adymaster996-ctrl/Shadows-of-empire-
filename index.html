@@ -198,6 +198,9 @@ function amphitheatre(x,z){box(x,.3,z,19,.6,15,darkStone);for(let ring=0;ring<7;
 function aqueduct(){for(let z=-135;z<=-75;z+=10){box(-27,3.8,z,.85,7.6,.85,stone);box(-27,7.7,z,.9,.35,.9,roof)}box(-27,7.3,-105,1,1,65,gold);for(let z=-130;z<-80;z+=10){box(-27,4,z+5,.45,6,.45,[.57,.45,.33])}}
 function ship(x,z,scale=1){box(x,.15,z,5*scale,.45,1.6*scale,[.32,.2,.12]);box(x,.42,z,3.8*scale,.18,1.2*scale,[.65,.48,.28]);box(x,.15,z,.18,4*scale,.18,roof);box(x+.8*scale,1.55*scale,z,1.8*scale,2.3*scale,.12,[.83,.72,.5]);box(x-.4*scale,2.7*scale,z,.2,.2,.2,gold)}
 function rockyCoast(){for(let x=-42;x<=42;x+=7){box(x,.25,-176,6,.7,5,[.42,.4,.34]);box(x+2,.55,-173,3,1.1,3,[.52,.48,.39]);box(x,.2,-149,5,.45,3,[.47,.43,.36])}}
+function buildAssassinHood(){return buildRingMesh([[0,.27,.25],[.18,.30,.27],[.42,.24,.23],[.62,.11,.13],[.76,.015,.02]],12,true)}
+function buildRobePanel(){return buildRingMesh([[0,.27,.17],[.12,.34,.20],[.72,.27,.16],[1,.19,.14]],10,true)}
+const assassinHoodMesh=buildAssassinHood(),assassinRobeMesh=buildRobePanel();
 function drawPerson(){
 const gait=Math.sin(walk),bob=Math.abs(gait)*.055,step=gait*.3,arm=Math.sin(walk+Math.PI)*.42,jumpPose=Math.min(1,player.jump*.55),cloakWave=Math.sin(walk*1.7)*.045;
 const tunic=[.78,.76,.68],leather=[.25,.12,.075],skin=[.48,.32,.23],bronze=[.68,.48,.22],dark=[.045,.055,.065],clothLight=[.88,.84,.73],trim=[.62,.39,.19],crimson=[.48,.055,.045],steel=[.42,.47,.49];
@@ -230,6 +233,23 @@ pbox(.45,.4-arm*.32,-.12,.22,.16,.24,steel,arm*.72+jumpPose*.65);
 pmesh(limbMesh,-.43,1.32+bob,-.02,.32,.22,.32,clothLight);
 pmesh(limbMesh,.43,1.32+bob,-.02,.32,.22,.32,clothLight);
 // Hood and face shadow: no copied character design or insignia.
+
+// Tailored robe panels, shoulder mantle and layered assassin armour.
+pmesh(assassinRobeMesh,-.23,.12+bob,-.18,.34,.94,.22,clothLight,-.06);
+pmesh(assassinRobeMesh,.23,.12+bob,-.18,.34,.94,.22,clothLight,.06);
+pbox(-.43,1.29+bob,-.015,.38,.24,.38,leather,-.18);pbox(.43,1.29+bob,-.015,.38,.24,.38,leather,.18);
+pbox(-.43,1.29+bob,-.22,.24,.12,.08,bronze,-.18);pbox(.43,1.29+bob,-.22,.24,.12,.08,bronze,.18);
+// Layered vambraces and the signature wrist-mounted blade housing.
+pbox(-.45,.55+arm*.32,-.20,.25,.34,.30,leather,-arm*.72-jumpPose*.65);
+pbox(-.45,.57+arm*.32,-.365,.22,.22,.08,steel,-arm*.72-jumpPose*.65);
+pbox(-.45,.57+arm*.32,-.42,.055,.06,.25,[.78,.8,.77],-arm*.72-jumpPose*.65);
+pbox(.45,.56-arm*.32,-.20,.24,.32,.28,leather,arm*.72+jumpPose*.65);
+// Belt pouches, metal buckles and layered cloth edging.
+pbox(-.31,.49+bob,-.34,.17,.24,.12,leather);pbox(.31,.49+bob,-.34,.17,.24,.12,leather);
+pbox(-.31,.56+bob,-.415,.12,.06,.035,bronze);pbox(.31,.56+bob,-.415,.12,.06,.035,bronze);
+// Pointed outer hood adds a stronger assassin silhouette.
+pmesh(assassinHoodMesh,0,1.52+bob,.005,.58,.78,.55,clothLight);
+
 pmesh(headMesh,0,1.68+bob,0,.48,.52,.46,skin);
 pmesh(hoodMesh,0,1.68+bob,.015,.62,.72,.58,clothLight);
 pbox(0,1.79+bob,-.19,.48,.12,.12,leather);
@@ -289,7 +309,7 @@ function drawExpansionActors(){
  }
 }
 
-function world(){gl.clearColor(.61,.75,.77,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);const dist=10,cam=[player.x+Math.sin(cameraYaw)*dist,3.5+cameraPitch*6,player.z+Math.cos(cameraYaw)*dist],target=[player.x,1.05+player.jump,player.z];vp=mul(perspective(1.02,canvas.width/canvas.height,.1,260),lookAt(cam,target));
+function world(){gl.clearColor(.61,.75,.77,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);const dist=12.5,cam=[player.x+Math.sin(cameraYaw)*dist,4+cameraPitch*7,player.z+Math.cos(cameraYaw)*dist],target=[player.x,1.12+player.jump,player.z];vp=mul(perspective(1.02,canvas.width/canvas.height,.1,260),lookAt(cam,target));
 if(worldReady){renderStaticWorld();drawPerson();drawExpansionActors();return;}collectingStatic=true;
 box(0,-.35,-55,88,.7,220,sand);box(0,-.01,-55,9,.12,205,[.58,.45,.31]);box(0,.04,-55,6.4,.1,205,[.68,.56,.42]);
 // Surrounding mainland: broad terrain beyond the city walls on both sides and behind.
