@@ -43,7 +43,7 @@ try {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x9fc4d0);
   scene.fog = new THREE.Fog(0x9fc4d0,125,390);
-  const camera = new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,650);
+  const camera = new THREE.PerspectiveCamera(56,innerWidth/innerHeight,.1,650);
   const hemi = new THREE.HemisphereLight(0xd9efff,0x746047,2.0); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffe2b2,3.0); sun.position.set(-90,130,75); sun.castShadow=true;
   sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=150;sun.shadow.camera.bottom=-150;scene.add(sun);
@@ -238,7 +238,7 @@ try {
     rootActor.scale.setScalar(scale);
     return {root:rootActor,rig,arms,forearms,legs,calves,capePivot,headPivot,phase:0,walking:!!options.walking};
   }
-  const hero=makeActor({scale:1.14,tunic:actorMats.blue,cape:actorMats.red}),player=hero.root;scene.add(player);const body=hero.rig;
+  const hero=makeActor({scale:1.24,tunic:actorMats.blue,cape:actorMats.red}),player=hero.root;scene.add(player);const body=hero.rig;
   const citizens=[],citizenLooks=[[actorMats.linen,actorMats.red],[actorMats.red,actorMats.blue],[actorMats.blue,actorMats.linen],[actorMats.leather,actorMats.red],[actorMats.linen,actorMats.blue],[actorMats.red,actorMats.linen],[actorMats.blue,actorMats.red],[actorMats.leather,actorMats.linen],[actorMats.linen,actorMats.leather],[actorMats.red,actorMats.blue]];
   const citizenSpots=[[-8,-42],[9,-30],[-15,-15],[15,-4],[-25,-72],[24,-88],[-7,18],[18,32],[-28,8],[30,-112]];
   citizenSpots.forEach((p,i)=>{const npc=makeActor({scale:.88+(i%3)*.06,tunic:citizenLooks[i][0],cape:citizenLooks[i][1],walking:true});npc.root.position.set(p[0],0,p[1]);scene.add(npc.root);citizens.push({...npc,homeX:p[0],homeZ:p[1],phase:i*1.7,speed:.45+(i%4)*.12});});
@@ -268,7 +268,7 @@ try {
     actor.arms[0].rotation.x=-swing*.78;actor.arms[1].rotation.x=swing*.78;
     actor.forearms[0].rotation.x=-.12+Math.max(0,swing)*.35;actor.forearms[1].rotation.x=-.12+Math.max(0,-swing)*.35;
     actor.rig.rotation.z=active?Math.sin(phase)*.035:Math.sin(time*1.2+actor.phase)*.008;
-    actor.rig.rotation.x=active?Math.sin(phase*2)*.018:0;
+    actor.rig.rotation.x=active?Math.sin(phase*2)*.035:Math.sin(time*1.1+actor.phase)*.008;
     actor.headPivot.rotation.y=Math.sin(time*1.15+actor.phase)*.045;
     actor.headPivot.rotation.x=Math.sin(time*.8+actor.phase)*.018;
     actor.capePivot.rotation.x=.08+Math.sin(time*5+actor.phase)*.16+(active?.24:0);
@@ -349,8 +349,8 @@ try {
     const t=performance.now()*.001;animateActor(hero,t,!!(f||s),hero.speed||1);
     citizens.forEach(npc=>{const phase=t*npc.speed+npc.phase;npc.root.position.x=npc.homeX+Math.sin(phase*.45)*1.7;npc.root.position.z=npc.homeZ+Math.cos(phase*.45)*1.7;npc.root.rotation.y=Math.atan2(Math.sin(phase*.45),Math.cos(phase*.45));animateActor(npc,t,true,.55);});
     relics.forEach((r,i)=>{if(!r.found){r.orb.rotation.y+=dt*.8;r.ring.rotation.z+=dt*.6;r.orb.position.y=1.35+Math.sin(performance.now()*.002+i)*.12;}});
-    camera.position.set(player.position.x+Math.sin(yaw)*9.2,player.position.y+3.9+pitch*4,player.position.z+Math.cos(yaw)*9.2);
-    camera.lookAt(player.position.x,1.28+player.position.y,player.position.z);
+    camera.position.set(player.position.x+Math.sin(yaw)*7.1,player.position.y+3.15+pitch*3.2,player.position.z+Math.cos(yaw)*7.1);
+    camera.lookAt(player.position.x,1.38+player.position.y,player.position.z);
     renderer.render(scene,camera);
   }
   camera.position.set(0,7,15);frame();
