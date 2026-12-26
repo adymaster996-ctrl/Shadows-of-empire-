@@ -7,9 +7,45 @@
 #lookzone{position:fixed;z-index:2;right:0;top:90px;bottom:145px;width:53%;touch-action:none;background:transparent;pointer-events:auto}#dpad{position:fixed;z-index:20;left:18px;bottom:24px;width:176px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:9px;border:2px solid #ffffff88;border-radius:18px;background:#101b22bb;box-shadow:0 5px 20px #0006;pointer-events:auto;touch-action:none}#dpad>div{display:flex;gap:6px}#dpad button{display:grid;place-items:center;width:52px;height:52px;padding:0;border:2px solid #ffffffdd;border-radius:13px;background:#203b4c;color:#fff;font-size:25px;font-weight:900;box-shadow:inset 0 1px 0 #ffffff44,0 3px 8px #0006;touch-action:none;user-select:none;-webkit-user-select:none}#dpad button:active{background:#b7833c;transform:scale(.96)}@media(max-width:420px){#dpad{left:10px;bottom:14px;transform:scale(.9);transform-origin:bottom left}}
 .buttons{display:grid;grid-template-columns:repeat(2,58px);gap:9px;pointer-events:auto}.buttons button{height:58px;border-radius:50%;border:2px solid #ffffffaa;background:#152b38eF;color:white;font-size:19px;box-shadow:0 4px 14px #0004}.buttons .jumpbtn{height:72px;width:72px;grid-row:span 2;align-self:end;background:#243b49f2;border-width:3px;font-size:25px}.buttons small{display:block;font-size:8px;letter-spacing:.08em}
 #menu{display:none!important;position:fixed;inset:0;place-items:center;background:linear-gradient(120deg,#101a22ed,#25343be8);padding:18px}.card{width:min(460px,100%);padding:26px;border:1px solid #d7bd83aa;border-radius:20px;background:linear-gradient(145deg,#253943,#15232b);box-shadow:0 18px 60px #0008}h1{font: bold clamp(34px,8vw,48px)/.95 Georgia;color:#f0cd89;margin:0;text-shadow:0 3px 0 #5b4029}.eyebrow{font-size:10px;letter-spacing:.2em;color:#d8bd83;margin-bottom:14px}.sub{font-size:13px;line-height:1.6;color:#d3dcda;margin:16px 0 20px}#start{width:100%;padding:15px;background:linear-gradient(90deg,#a96e31,#f1d18a);border:0;border-radius:11px;font-weight:900;letter-spacing:.08em;color:#17232b}.note{font-size:11px;color:#aebfc0;line-height:1.5;margin-top:13px}#toast{position:fixed;bottom:155px;left:50%;transform:translateX(-50%);background:#101b22ed;border:1px solid #e4bd6b;border-radius:10px;padding:10px 14px;display:none;white-space:nowrap;pointer-events:none}
+ 
+/* Full game presentation */
+#hud{z-index:5}
+.top{align-items:flex-start;padding:12px 14px}
+.panel{backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);border-color:#d8b87977}
+#mission{max-width:min(360px,56vw);min-width:190px}
+#mission b{font-size:11px}
+#statusPanel{position:fixed;left:14px;top:92px;width:190px;pointer-events:none}
+.meter{height:7px;background:#ffffff24;border-radius:9px;overflow:hidden;margin:5px 0 9px}
+.meter i{display:block;height:100%;width:100%;border-radius:9px;background:linear-gradient(90deg,#c58b42,#f2d18b);transition:width .15s}
+.meterLabel{display:flex;justify-content:space-between;color:#e8e0ce;font-size:9px;letter-spacing:.12em}
+#mapPanel{position:fixed;right:14px;top:88px;width:126px;height:126px;padding:7px;border-radius:14px;background:#101b22c9;border:1px solid #d6bd8a77;box-shadow:0 4px 18px #0005;pointer-events:none}
+#miniMap{width:100%;height:100%;display:block}
+#pauseButton{position:fixed;right:14px;top:12px;z-index:30;pointer-events:auto;border:1px solid #e4c58c88;border-radius:10px;background:#101b22dc;color:#f5d99d;padding:9px 13px;font-weight:800;letter-spacing:.08em}
+#pauseScreen{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:#081118c9;backdrop-filter:blur(8px);padding:18px}
+#pauseScreen.open{display:grid}
+#pauseScreen .card{max-width:390px}
+.pauseTitle{font: bold 34px Georgia;color:#f0cd89;margin:0 0 8px}
+.pauseBtn{width:100%;padding:13px;margin-top:9px;border-radius:10px;border:1px solid #d6bd8a66;background:#30434a;color:#fff;font-weight:800}
+.pauseBtn.primary{background:linear-gradient(90deg,#a96e31,#f1d18a);color:#17232b}
+#helpLine{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);padding:7px 12px;border-radius:20px;background:#101b22a8;color:#e6dcc9;font-size:10px;letter-spacing:.04em;white-space:nowrap;pointer-events:none}
+#toast{z-index:70;bottom:165px;background:#101b22ed;border-color:#e4bd6b;box-shadow:0 8px 28px #0007}
+#controls{z-index:25}
+.buttons button{font-weight:800;backdrop-filter:blur(5px)}
+@media(max-width:600px){
+ .top{padding:9px}.panel{padding:8px 9px;font-size:10px}
+ #statusPanel{top:76px;left:9px;width:145px;padding:8px}
+ #mapPanel{top:78px;right:9px;width:94px;height:94px}
+ #pauseButton{top:auto;right:12px;bottom:168px;padding:8px 11px}
+ #helpLine{display:none}
+}
 </style></head><body>
 <canvas id="game"></canvas>
 <div id="hud"><div class="top"><div class="panel" id="mission"><b>THE FORGOTTEN ORDER</b><br>Explore the streets of Alexandria.</div><div class="panel right"><b>CHAPTER I</b><br>Alexandria · 48 BCE<br><span id="stealthStatus">UNDETECTED</span></div></div></div>
+<div id="statusPanel" class="panel"><div class="meterLabel"><span>VIGOUR</span><span id="vigourText">100%</span></div><div class="meter"><i id="vigourFill"></i></div><div class="meterLabel"><span>REGION</span><span id="regionLabel">ALEXANDRIA</span></div><div class="meterLabel" style="margin-top:8px"><span>STATE</span><span id="stateLabel">READY</span></div></div>
+<div id="mapPanel"><canvas id="miniMap" width="160" height="160"></canvas></div>
+<div id="pauseButton">Ⅱ MENU</div>
+<div id="pauseScreen"><div class="card"><div class="eyebrow">SHADOWS OF EMPIRE</div><h2 class="pauseTitle">PAUSED</h2><div class="sub">Take a breath, review your journey, or adjust performance.</div><button class="pauseBtn primary" id="resumeGame">RESUME GAME</button><button class="pauseBtn" id="qualityButton">GRAPHICS: BALANCED</button><button class="pauseBtn" id="resetCamera">RESET CAMERA</button><div class="note">WASD / arrows to move · Space to jump · E to interact · C to crouch · Shift to sprint · Esc to pause</div></div></div>
+<div id="helpLine">WASD MOVE · SPACE JUMP · E INTERACT · C STEALTH · SHIFT SPRINT · ESC PAUSE</div>
 <div id="lookzone" aria-label="Drag to look around"></div><div id="controls"><div id="dpad" aria-label="Movement arrows"><button data-dir="ArrowUp">▲</button><div><button data-dir="ArrowLeft">◀</button><button data-dir="ArrowDown">▼</button><button data-dir="ArrowRight">▶</button></div></div><div class="buttons"><button class="jumpbtn" data-action="jump">↑<small>JUMP</small></button><button data-action="run">»<small>SPRINT</small></button><button data-action="interact">△<small>USE</small></button><button data-action="stealth">◉<small>STEALTH</small></button></div></div><div id="toast"></div>
 <div id="menu"><div class="card"><div class="eyebrow">AN ORIGINAL OFFLINE ADVENTURE</div><h1>SHADOWS<br>OF EMPIRE</h1><div class="sub"><b>THE FORGOTTEN ORDER</b><br>Alexandria, 48 BCE. A city of sunlit stone, busy markets and secrets. Step into the streets as Cassian and find the hidden viewpoint.</div><button id="start">ENTER ALEXANDRIA</button><div class="note">Single-player · Offline · Touch and keyboard controls</div></div></div>
 <script>
@@ -138,7 +174,7 @@ function pmesh(mesh,x,y,z,sx,sy,sz,color,rz=0){
 
 function resize(){const aspect=Math.max(.45,Math.min(2.2,innerWidth/innerHeight));const longEdge=1100;let w,h;if(aspect>=1){w=longEdge;h=Math.max(272,Math.round(longEdge/aspect));}else{h=longEdge;w=Math.max(240,Math.round(longEdge*aspect));}canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}addEventListener('resize',resize);resize();
 const sand=[.72,.60,.43],stone=[.79,.69,.54],darkStone=[.43,.32,.23],roof=[.36,.25,.18],teal=[.18,.36,.37],cloth=[.12,.20,.27],gold=[.91,.68,.29],bronze=[.78,.56,.25];
-const player={x:-9,z:-12,jump:0,vy:0,angle:0,climbing:false,climbY:0},keys={},stickMove={x:0,y:0};let running=false,crouched=false,started=false,finished=false,last=0,time=0,walk=0,cameraYaw=.55,cameraPitch=.28,alertLevel=0;
+const player={x:-9,z:-12,jump:0,vy:0,angle:0,climbing:false,climbY:0,stamina:100},keys={},stickMove={x:0,y:0};let running=false,crouched=false,started=false,finished=false,last=0,time=0,walk=0,cameraYaw=.55,cameraPitch=.28,alertLevel=0;
 const buildings=[];
 for(let z=-135;z<=27;z+=18){buildings.push({x:-15,z,w:8.2,d:7,h:5.5+(Math.abs(z)%4)*.85});buildings.push({x:15,z:z-2,w:8.2,d:7,h:5.8+(Math.abs(z+1)%4)*.8});if(z%36===0){buildings.push({x:-25,z:z-3,w:7.2,d:7.2,h:6.2});buildings.push({x:25,z:z+2,w:7.2,d:7.2,h:6.0});}}
 function drawBuilding(b){
@@ -485,6 +521,7 @@ function blockedAt(x,z){
  return false;
 }
 function update(dt){
+const sprintActive=(running||keys.Shift)&&player.stamina>0&&!crouched;player.stamina=Math.max(0,Math.min(100,player.stamina+(sprintActive?-27:19)*dt));if(player.stamina<=0)running=false;
 let turn=(keys.a||keys.ArrowLeft?1:0)-(keys.d||keys.ArrowRight?1:0);
 let forward=(keys.w||keys.ArrowUp?1:0)-(keys.s||keys.ArrowDown?1:0);
 player.angle+=turn*2.65*dt;
@@ -503,14 +540,14 @@ if(player.climbing){
   }else if(player.climbY<=0&&forward<0){player.climbing=false;player.jump=0;}
  }
 }else if(Math.abs(forward)>.05){
- let speed=(crouched?2.1:(running||keys.Shift?7:4.1))*dt;
+ let sprinting=(running||keys.Shift)&&player.stamina>1&&!crouched;let speed=(crouched?2.1:(sprinting?7:4.1))*dt;
  let direction=forward>0?1:-1;
  const nextX=player.x-Math.sin(player.angle)*speed*direction;
  const nextZ=player.z-Math.cos(player.angle)*speed*direction;
  // Solid building footprints: resolve each axis separately so Cassian slides along walls instead of passing through them.
  if(!blockedAt(nextX,player.z))player.x=nextX;
  if(!blockedAt(player.x,nextZ))player.z=nextZ;
- walk+=dt*(running||keys.Shift?14:9);
+ walk+=dt*(sprinting?14:9);
 }
 player.x=Math.max(-35,Math.min(158,player.x));player.z=Math.max(-175,Math.min(42,player.z));
 if(!player.climbing){
@@ -532,7 +569,25 @@ alertLevel=guards.reduce((m,g)=>Math.max(m,g.alert),0);
 const status=document.getElementById("stealthStatus");if(status)status.textContent=alertLevel>.72?"GUARD ALERT":alertLevel>.15?"SUSPICIOUS":crouched?"HIDDEN · CROUCHING":"UNDETECTED";
 if(!finished&&Math.hypot(player.x,player.z+23)<2.5){finished=true;mission.innerHTML='<b>CHAPTER I COMPLETE</b><br>You found the hidden viewpoint.';try{localStorage.setItem('soe_chapter1','1')}catch(e){}say('The viewpoint is yours. Chapter I complete!')}
 }
-function loop(now){if(!started)return;let dt=Math.min(.05,(now-last)/1000||.016);last=now;time+=dt;try{update(dt);world();if(gl.getError()!==gl.NO_ERROR)throw Error('WebGL GPU rendering error');requestAnimationFrame(loop)}catch(err){started=false;console.error('Game loop stopped:',err);toast.textContent='Graphics error: '+(err&&err.message?err.message:'unknown error');toast.style.display='block';toast.style.whiteSpace='normal';toast.style.maxWidth='85vw';}}
+let paused=false,highQuality=false;
+const pauseScreen=document.getElementById('pauseScreen');
+function setPaused(v){paused=!!v;pauseScreen.classList.toggle('open',paused);if(paused){running=false;keys.Shift=false;}}
+document.getElementById('pauseButton').addEventListener('click',()=>setPaused(!paused));
+document.getElementById('resumeGame').addEventListener('click',()=>setPaused(false));
+document.getElementById('qualityButton').addEventListener('click',e=>{highQuality=!highQuality;const ratio=highQuality?1:Math.min(1,900/Math.max(innerWidth,innerHeight));canvas.width=Math.round(innerWidth*ratio);canvas.height=Math.round(innerHeight*ratio);gl.viewport(0,0,canvas.width,canvas.height);e.currentTarget.textContent='GRAPHICS: '+(highQuality?'HIGH':'BALANCED');});
+document.getElementById('resetCamera').addEventListener('click',()=>{cameraYaw=.55;cameraPitch=.28;say('Camera view reset.');});
+function updateGameHUD(){
+ const v=Math.round(player.stamina);const fill=document.getElementById('vigourFill'),txt=document.getElementById('vigourText'),reg=document.getElementById('regionLabel'),state=document.getElementById('stateLabel');
+ if(fill)fill.style.width=v+'%';if(txt)txt.textContent=v+'%';if(reg)reg.textContent=activeRegion.toUpperCase();if(state)state.textContent=paused?'PAUSED':player.climbing?'CLIMBING':crouched?'STEALTH':alertLevel>.72?'ALERT':running?'SPRINTING':'EXPLORING';
+ const m=document.getElementById('miniMap');if(!m)return;const c=m.getContext('2d');c.clearRect(0,0,160,160);c.fillStyle='#263a38';c.fillRect(0,0,160,160);
+ c.strokeStyle='#a88a5b';c.lineWidth=1.5;c.strokeRect(9,9,142,142);
+ c.strokeStyle='#bfa77c';c.lineWidth=5;c.beginPath();c.moveTo(80,12);c.lineTo(80,148);c.stroke();
+ c.strokeStyle='#cbb78c';c.lineWidth=2;for(let y=28;y<145;y+=25){c.beginPath();c.moveTo(13,y);c.lineTo(147,y);c.stroke();}
+ c.fillStyle='#b97845';for(let z=-130;z<20;z+=18){c.fillRect(30,((z+150)/190)*130+10,17,10);c.fillRect(113,((z+150)/190)*130+10,17,10);}
+ const px=80+Math.max(-65,Math.min(65,player.x-(activeRegion==='Rome'?112:0)))*.72,py=80+(player.z+75)*.65;
+ c.fillStyle='#e2b95f';c.beginPath();c.arc(Math.max(12,Math.min(148,px)),Math.max(12,Math.min(148,py)),5,0,Math.PI*2);c.fill();c.strokeStyle='#fff2c7';c.lineWidth=1.5;c.stroke();
+}
+function loop(now){if(!started)return;let dt=Math.min(.05,(now-last)/1000||.016);last=now;time+=dt;try{if(!paused)update(dt);world();updateGameHUD();if(gl.getError()!==gl.NO_ERROR)throw Error('WebGL GPU rendering error');requestAnimationFrame(loop)}catch(err){started=false;console.error('Game loop stopped:',err);toast.textContent='Graphics error: '+(err&&err.message?err.message:'unknown error');toast.style.display='block';toast.style.whiteSpace='normal';toast.style.maxWidth='85vw';}}
 menu.style.display='none';started=true;last=performance.now();requestAnimationFrame(loop);
 
 function interactExpansion(){
@@ -562,9 +617,9 @@ function interactExpansion(){
  return false;
 }
 
-function action(a){if(a==='stealth'){crouched=!crouched;running=false;say(crouched?"Stealth stance: move quietly.":"Standing up.");return}if(a==='interact'&&interactExpansion())return;if(a==='jump'&&player.jump===0){player.vy=5.5}if(a==='run'){running=true;clearTimeout(action.timer);action.timer=setTimeout(()=>running=false,850)}if(a==='interact'){const b=nearbyBuilding();if(b&&!player.climbing&&player.jump<.5){player.climbing=true;player.climbY=0;player.vy=0;say('Climbing! Hold ▲ to climb and ▼ to descend.');return}if(player.climbing){player.climbing=false;player.climbY=0;player.jump=0;say('You climbed down.');return}if(Math.hypot(player.x,player.z+23)<4){finished=true;mission.innerHTML='<b>CHAPTER I COMPLETE</b><br>You found the hidden viewpoint.';say('A new path opens beyond Alexandria.')}else say('Explore the main street and find the golden viewpoint.')}}
+function action(a){if(a==='stealth'){crouched=!crouched;running=false;say(crouched?"Stealth stance: move quietly.":"Standing up.");return}if(a==='interact'&&interactExpansion())return;if(a==='jump'&&player.jump===0){player.vy=5.5}if(a==='run'){if(player.stamina<=1){say('Catch your breath to sprint again.');return}running=true;clearTimeout(action.timer);action.timer=setTimeout(()=>running=false,850)}if(a==='interact'){const b=nearbyBuilding();if(b&&!player.climbing&&player.jump<.5){player.climbing=true;player.climbY=0;player.vy=0;say('Climbing! Hold ▲ to climb and ▼ to descend.');return}if(player.climbing){player.climbing=false;player.climbY=0;player.jump=0;say('You climbed down.');return}if(Math.hypot(player.x,player.z+23)<4){finished=true;mission.innerHTML='<b>CHAPTER I COMPLETE</b><br>You found the hidden viewpoint.';say('A new path opens beyond Alexandria.')}else say('Explore the main street and find the golden viewpoint.')}}
 document.querySelectorAll('[data-action]').forEach(el=>{el.addEventListener('pointerdown',e=>{e.preventDefault();action(el.dataset.action)})});
 const lookzone=document.getElementById('lookzone');let lookPointer=null,lastLook={x:0,y:0};lookzone.addEventListener('pointerdown',e=>{lookPointer=e.pointerId;lastLook={x:e.clientX,y:e.clientY};lookzone.setPointerCapture(lookPointer)});lookzone.addEventListener('pointermove',e=>{if(e.pointerId!==lookPointer)return;let dx=e.clientX-lastLook.x,dy=e.clientY-lastLook.y;lastLook={x:e.clientX,y:e.clientY};cameraYaw-=dx*.006;cameraPitch=Math.max(-.15,Math.min(.8,cameraPitch+dy*.0035))});function endLook(e){if(e.pointerId===lookPointer)lookPointer=null}lookzone.addEventListener('pointerup',endLook);lookzone.addEventListener('pointercancel',endLook);
-document.querySelectorAll('[data-dir]').forEach(el=>{const key=el.dataset.dir;el.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;try{el.setPointerCapture(e.pointerId)}catch(err){}},{passive:false});const stop=e=>{keys[key]=false};el.addEventListener('pointerup',stop);el.addEventListener('pointercancel',stop);el.addEventListener('lostpointercapture',stop)});addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;keys[e.key]=true;if(e.key===' '&&!e.repeat)action('jump');if(e.key==='e'&&!e.repeat)action('interact');if(e.key==='c'&&!e.repeat)action('stealth')});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;keys[e.key]=false});
+document.querySelectorAll('[data-dir]').forEach(el=>{const key=el.dataset.dir;el.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;try{el.setPointerCapture(e.pointerId)}catch(err){}},{passive:false});const stop=e=>{keys[key]=false};el.addEventListener('pointerup',stop);el.addEventListener('pointercancel',stop);el.addEventListener('lostpointercapture',stop)});addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.repeat){setPaused(!paused);return}if(paused)return;keys[e.key.toLowerCase()]=true;keys[e.key]=true;if(e.key===' '&&!e.repeat)action('jump');if(e.key==='e'&&!e.repeat)action('interact');if(e.key==='c'&&!e.repeat)action('stealth')});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;keys[e.key]=false});
 try{if(localStorage.getItem('soe_chapter1')==='1'){finished=true;mission.innerHTML='<b>CHAPTER I COMPLETE</b><br>You found the hidden viewpoint.'}}catch(e){}
 })();</script></body></html>
