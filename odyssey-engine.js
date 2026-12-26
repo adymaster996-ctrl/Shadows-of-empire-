@@ -78,6 +78,44 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.m
       buildingPositions.push({x:bx,z:bz,w,d,h});
     }
   }
+  // Street life: market awnings, pottery, crates, lamps and public fountains.
+  const canvasMats=[mat('awningOchre',0xb8793f),mat('awningCream',0xe5d5b5),mat('awningBlue',0x496b78),mat('pottery',0x9b5739),mat('wood',0x60442e)];
+  function amphora(x,z,scale=1){
+    const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+    const body=mesh(new THREE.SphereGeometry(.48,16,12),canvasMats[3],0,.52,0,g);body.scale.set(.78,1.15,.78);
+    cylinder(0,1.04,0,.22,.25,.16,canvasMats[3],12,g);cylinder(0,1.14,0,.14,.16,.12,g);
+    for(const side of [-1,1]){const handle=mesh(new THREE.TorusGeometry(.22,.045,7,12,Math.PI),canvasMats[3],side*.30,.72,0,g);handle.rotation.z=side*.55;}
+    g.scale.setScalar(scale);return g;
+  }
+  function marketStall(x,z,awning){
+    box(x,.12,z,6,.24,3,canvasMats[4]);
+    for(const dx of [-2.65,2.65])for(const dz of [-1.15,1.15])cylinder(x+dx,1.55,z+dz,.09,.09,2.9,canvasMats[4],8);
+    const canopy=box(x,3.08,z,6.5,.16,3.5,awning);canopy.rotation.z=-.025;
+    for(let n=-2;n<=2;n++)box(x+n*1.25,2.83,z-1.77,.12,.42,.12,canvasMats[4]);
+    for(let n=-2;n<=2;n++)amphora(x+n*.78,z+.2,.62);
+    box(x,1.0,z-1.35,4.8,.22,.35,canvasMats[4]);
+  }
+  [[-22,-112,0],[22,-112,1],[-38,-48,2],[38,-48,0],[-22,35,1],[22,35,2]].forEach(p=>marketStall(p[0],p[1],canvasMats[p[2]]));
+  for(const p of [[-30,-105],[-16,-104],[30,-105],[16,-104],[-48,-42],[48,-42],[-34,30],[34,30],[0,62]]){
+    amphora(p[0],p[1],.9);amphora(p[0]+1.1,p[1]+.25,.68);
+  }
+  for(let i=0;i<24;i++){
+    const x=-48+(i%8)*13.5,z=-92+Math.floor(i/8)*18;
+    const crate=box(x,.48,z,.95,.95,.95,canvasMats[4]);crate.rotation.y=(i%3)*.22;
+    box(x,.98,z,1.02,.08,1.02,canvasMats[3]);
+    for(let k=-1;k<=1;k++)box(x+k*.29,.49,z-.49,.055,.9,.04,canvasMats[3]);
+  }
+  for(const p of [[-14,-70],[14,-70],[-14,-5],[14,-5],[-60,18],[60,18],[0,78]]){
+    cylinder(p[0],1.25,p[1],.32,.42,2.5,stone,12);
+    cylinder(p[0],2.55,p[1],.58,.58,.18,gold,12);
+    for(let k=0;k<4;k++){const a=k*Math.PI/2;cylinder(p[0]+Math.cos(a)*.34,2.9,p[1]+Math.sin(a)*.34,.055,.055,.65,dark,7);}
+    sphere(p[0],3.25,p[1],.22,.22,.22,mat('lampGlow'+p[0]+'_'+p[1],0xffc56a));
+  }
+  for(const p of [[-8,-22],[8,-22],[-72,45],[72,45]]){
+    cylinder(p[0],.35,p[1],2.1,2.3,.7,marble,24);
+    cylinder(p[0],.78,p[1],1.65,1.8,.18,water,24);
+    sphere(p[0],1.15,p[1],.18,.45,.18,water);
+  }
   // Grand temple precinct
   const templeX=-48,templeZ=-85;
   box(templeX,.4,templeZ,54,.8,42,marble);
