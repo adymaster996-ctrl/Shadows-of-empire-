@@ -204,30 +204,35 @@ try {
       panel.rotation.z=i*.045;
       part(new THREE.BoxGeometry(.135,.045,.075),actorMats.gold,i*.125,.54,-.125);
     }
+    // A real head pivot keeps the face and helmet together during looking and turning.
+    const headPivot=new THREE.Group();headPivot.position.set(0,1.99,0);rig.add(headPivot);
+    const headDetails=new THREE.Group();headDetails.position.y=-1.99;headPivot.add(headDetails);
+    const headPart=(geo,material,x,y,z)=>part(geo,material,x,y,z,headDetails);
+    const headEll=(x,y,z,sx,sy,sz,material)=>ell(x,y,z,sx,sy,sz,material,headDetails);
     // Neck, expressive face, ears, brows and hair visible below the helmet.
-    part(new THREE.CylinderGeometry(.105,.12,.19,18),skinMat,0,1.78,0);
-    ell(0,1.99,-.005,.205,.255,.185,skinMat);
+    headPart(new THREE.CylinderGeometry(.105,.12,.19,18),skinMat,0,1.78,0);
+    headEll(0,1.99,-.005,.205,.255,.185,skinMat);
     for(const side of [-1,1]){
-      ell(side*.205,1.99,0,.047,.075,.055,skinMat);
-      ell(side*.078,2.025,-.166,.039,.024,.018,actorMats.dark);
-      ell(side*.078,2.024,-.187,.018,.012,.009,linen);
-      const brow=part(new THREE.BoxGeometry(.078,.025,.024),actorMats.hair,side*.078,2.066,-.174);brow.rotation.z=side*-.08;
-      ell(side*.078,2.07,-.19,.043,.012,.014,actorMats.hair);
+      headEll(side*.205,1.99,0,.047,.075,.055,skinMat);
+      headEll(side*.078,2.025,-.166,.039,.024,.018,actorMats.dark);
+      headEll(side*.078,2.024,-.187,.018,.012,.009,linen);
+      const brow=headPart(new THREE.BoxGeometry(.078,.025,.024),actorMats.hair,side*.078,2.066,-.174);brow.rotation.z=side*-.08;
+      headEll(side*.078,2.07,-.19,.043,.012,.014,actorMats.hair);
     }
-    const nose=part(new THREE.ConeGeometry(.043,.12,8),skinMat,0,1.985,-.205);nose.rotation.x=-.18;
-    part(new THREE.BoxGeometry(.075,.018,.018),actorMats.hair,0,1.91,-.184);
+    const nose=headPart(new THREE.ConeGeometry(.043,.12,8),skinMat,0,1.985,-.205);nose.rotation.x=-.18;
+    headPart(new THREE.BoxGeometry(.075,.018,.018),actorMats.hair,0,1.91,-.184);
     // Bronze Corinthian-inspired open-face helmet with cheek guards and crest.
-    const helmet=part(new THREE.SphereGeometry(.218,28,18,0,Math.PI*2,0,Math.PI*.53),bronze,0,2.17,0);
-    const browBand=part(new THREE.TorusGeometry(.208,.028,8,28,Math.PI*1.12),actorMats.gold,0,2.12,-.01);browBand.rotation.z=Math.PI*.94;
+    const helmet=headPart(new THREE.SphereGeometry(.218,28,18,0,Math.PI*2,0,Math.PI*.53),bronze,0,2.17,0);
+    const browBand=headPart(new THREE.TorusGeometry(.208,.028,8,28,Math.PI*1.12),actorMats.gold,0,2.12,-.01);browBand.rotation.z=Math.PI*.94;
     for(const side of [-1,1]){
-      const guard=part(new THREE.BufferGeometry(),bronze,side*.17,1.99,.015);
+      const guard=headPart(new THREE.BufferGeometry(),bronze,side*.17,1.99,.015);
       const shape=new THREE.Shape();shape.moveTo(0,.1);shape.lineTo(side*.12,-.02);shape.lineTo(side*.105,-.27);shape.lineTo(side*.025,-.20);shape.closePath();
-      const guardMesh=part(new THREE.ShapeGeometry(shape),bronze,side*.12,2.02,-.01);guardMesh.rotation.y=side*.12;
-      ell(side*.17,1.93,.02,.035,.06,.035,actorMats.gold);
+      const guardMesh=headPart(new THREE.ShapeGeometry(shape),bronze,side*.12,2.02,-.01);guardMesh.rotation.y=side*.12;
+      headEll(side*.17,1.93,.02,.035,.06,.035,actorMats.gold);
     }
-    const crestBase=part(new THREE.BoxGeometry(.09,.12,.11),actorMats.gold,0,2.34,.01);
-    const plume=part(new THREE.SphereGeometry(.12,16,12),actorMats.red,0,2.48,.015);plume.scale.set(.55,1.7,1.8);
-    for(let i=-2;i<=2;i++){const feather=part(new THREE.CapsuleGeometry(.035,.28,4,8),actorMats.red,i*.045,2.55,.025);feather.rotation.z=i*.09;}
+    const crestBase=headPart(new THREE.BoxGeometry(.09,.12,.11),actorMats.gold,0,2.34,.01);
+    const plume=headPart(new THREE.SphereGeometry(.12,16,12),actorMats.red,0,2.48,.015);plume.scale.set(.55,1.7,1.8);
+    for(let i=-2;i<=2;i++){const feather=headPart(new THREE.CapsuleGeometry(.035,.28,4,8),actorMats.red,i*.045,2.55,.025);feather.rotation.z=i*.09;}
     // Jointed arms with cloth upper sleeves, skin forearms, bronze bracers and hands.
     const arms=[],forearms=[],legs=[],calves=[];
     for(const side of [-1,1]){
@@ -260,7 +265,6 @@ try {
     const cape=part(new THREE.ShapeGeometry(capeShape,8),capeMat,0,0,0,capePivot);cape.material.side=THREE.DoubleSide;
     const capeEdge=part(new THREE.TorusGeometry(.29,.018,5,24,Math.PI),actorMats.gold,0,-.98,0,capePivot);capeEdge.rotation.z=Math.PI;
     ell(-.22,1.62,-.02,.07,.07,.07,actorMats.gold);ell(.22,1.62,-.02,.07,.07,.07,actorMats.gold);
-    const headPivot=new THREE.Group();headPivot.position.set(0,1.99,0);rig.add(headPivot);
     rootActor.scale.setScalar(scale);
     return {root:rootActor,rig,arms,forearms,legs,calves,capePivot,headPivot,phase:0,walking:!!options.walking};
   }
@@ -293,13 +297,17 @@ try {
     actor.calves[0].rotation.x=Math.max(0,-swing)*.8;actor.calves[1].rotation.x=Math.max(0,swing)*.8;
     actor.arms[0].rotation.x=-swing*.78;actor.arms[1].rotation.x=swing*.78;
     actor.forearms[0].rotation.x=-.12+Math.max(0,swing)*.35;actor.forearms[1].rotation.x=-.12+Math.max(0,-swing)*.35;
+    actor.arms[0].rotation.z=active?-.045:Math.sin(time*1.3+actor.phase)*.012;
+    actor.arms[1].rotation.z=active?.045:Math.sin(time*1.3+actor.phase+1)*.012;
     actor.rig.rotation.z=active?Math.sin(phase)*.035:Math.sin(time*1.2+actor.phase)*.008;
     actor.rig.rotation.x=active?Math.sin(phase*2)*.035:Math.sin(time*1.1+actor.phase)*.008;
     actor.headPivot.rotation.y=Math.sin(time*1.15+actor.phase)*.045;
     actor.headPivot.rotation.x=Math.sin(time*.8+actor.phase)*.018;
-    actor.capePivot.rotation.x=.08+Math.sin(time*5+actor.phase)*.16+(active?.24:0);
-    actor.capePivot.rotation.z=Math.sin(time*4+actor.phase)*.075+(active?Math.sin(phase)*.06:0);
-    actor.rig.position.y=active?Math.abs(Math.sin(phase))*.075:Math.sin(time*2+actor.phase)*.022;
+    const gait=active?(speed>1.35?.34:.22):.06;
+    actor.capePivot.rotation.x=.08+Math.sin(time*5+actor.phase)*(.12+gait)+(active?.22:0);
+    actor.capePivot.rotation.z=Math.sin(time*4.2+actor.phase)*(.055+gait*.18)+(active?Math.sin(phase)*.07:0);
+    actor.capePivot.rotation.y=Math.sin(time*3.1+actor.phase)*(.035+gait*.12);
+    actor.rig.position.y=active?Math.abs(Math.sin(phase))*(speed>1.35?.09:.065):Math.sin(time*2+actor.phase)*.022;
   }
   // Chapter 1 exploration objectives and discoverable seals
   const gameState={quest:0,relics:0,paused:false};
