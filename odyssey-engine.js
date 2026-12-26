@@ -208,7 +208,29 @@ try {
   const distantStone=mat('distantStone',0xcbb894),sunStone=mat('sunStone',0xe4d0a6),shadowStone=mat('shadowStone',0x88745e),hillGreen=mat('hillGreen',0x536d49),mountainMat=mat('mountainMat',0x657c7b),mountainLight=mat('mountainLight',0x879b96),sailBlue=mat('sailBlue',0x3e9bb0),sailRed=mat('sailRed',0xa84732);
   ground(0,300,430,100,mat('farShore',0x8b8968));
   sphere(-115,13,326,115,25,58,hillGreen);sphere(80,17,333,145,32,68,hillGreen);sphere(205,10,320,92,20,52,green);
-  for(let i=0;i<9;i++){const x=-225+i*56,h=62+(i%4)*17,z=414+(i%3)*17;const peak=mesh(new THREE.ConeGeometry(39+(i%3)*9,h,7),i%2?mountainMat:mountainLight,x,h*.46,z);peak.rotation.z=(i%2?-.10:.08);sphere(x,h*.70,z-8,27,18,30,mountainMat);}
+  // Continuous sculpted mountain ridge: overlapping peaks and foothills form a
+  // proper island skyline instead of a row of isolated cone props.
+  function buildRidge(zStart,zEnd,baseY,peakScale,seedOffset){
+    const nx=64,nz=26,positions=[],colors=[],indices=[];
+    for(let iz=0;iz<=nz;iz++)for(let ix=0;ix<=nx;ix++){
+      const x=-250+ix*(500/nx),z=zStart+iz*((zEnd-zStart)/nz);
+      const ridgeA=Math.exp(-Math.pow((x+112)/58,2))*peakScale;
+      const ridgeB=Math.exp(-Math.pow((x-22)/76,2))*peakScale*.86;
+      const ridgeC=Math.exp(-Math.pow((x-160)/52,2))*peakScale*.72;
+      const profile=Math.max(ridgeA,ridgeB,ridgeC);
+      const serration=(Math.sin(x*.073+seedOffset)+Math.sin(x*.137+z*.018+seedOffset)*.42)*3.1;
+      const slope=Math.max(0,1-Math.abs((z-(zStart+zEnd)*.5))/((zEnd-zStart)*.65));
+      const y=baseY+profile*slope+serration*slope;
+      positions.push(x,y,z);
+      const tint=Math.max(0,Math.min(1,(y-baseY)/(peakScale+1)));
+      colors.push(.30+tint*.22,.39+tint*.20,.31+tint*.19);
+      if(ix<nx&&iz<nz){const a=iz*(nx+1)+ix,b=a+1,c=a+nx+1,d=c+1;indices.push(a,c,b,b,c,d);}
+    }
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
+    const ridge=mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:false}),0,0,0);ridge.receiveShadow=true;return ridge;
+  }
+  buildRidge(350,485,2,105,1.4);
+  buildRidge(305,390,1,42,3.8);
   for(let row=0;row<4;row++){const count=12-row*2,spacing=25,start=-((count-1)*spacing)/2;for(let j=0;j<count;j++){const x=start+j*spacing+(row%2)*8+(rand()-.5)*5,z=278+row*22+(rand()-.5)*9,w=10+rand()*7,d=9+rand()*6,h=7+rand()*9,y=2+row*5;box(x,y+h/2,z,w,h,d,rand()>.5?distantStone:sunStone);box(x,y+h+.18,z,w+.7,.35,d+.7,shadowStone);const r=mesh(new THREE.ConeGeometry(Math.max(w,d)*.72,1.3,4),rand()>.5?roof:roof2,x,y+h+.95,z);r.rotation.y=Math.PI/4;for(let wx of [-1,1])box(x+wx*w*.22,y+h*.52,z-d/2-.08,1.05,1.35,.12,woodDark);if(rand()>.55)box(x,y+h+1.3,z+d*.28,w*.8,.55,.45,sunStone);}}
   // Classical temple on the upper terrace.
   const acroX=38,acroZ=276,acroY=34;
@@ -373,7 +395,46 @@ try {
     rootActor.scale.setScalar(scale);
     return {root:rootActor,rig,arms,forearms,legs,calves,capePivot,headPivot,phase:0,walking:!!options.walking};
   }
-  const hero=makeActor({scale:1.24,tunic:actorMats.blue,cape:actorMats.red,helmet:false,hood:true}),player=hero.root;scene.add(player);const body=hero.rig;
+  const hero=makeActor({scale:1.24,tunic:actorMats.dark,cape:actorMats.red,helmet:false,hood:false}),player=hero.root;scene.add(player);const body=hero.rig;
+  // Hero silhouette pass: tied-back Greek warrior hair, red shoulder mantle,
+  // bronze cuirass detailing and carried equipment (not a hooded placeholder).
+  const heroHair=actorMats.hair,heroGold=actorMats.gold,heroLeather=actorMats.leather;
+  const hairCap=sphere(0,2.19,.035,.205,.105,.19,heroHair,hero.rig);
+  const ponyCurve=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0,2.17,.13),new THREE.Vector3(.015,2.08,.28),
+    new THREE.Vector3(.045,1.96,.40),new THREE.Vector3(.02,1.82,.48),
+    new THREE.Vector3(.075,1.69,.52)
+  ]);
+  mesh(new THREE.TubeGeometry(ponyCurve,28,.075,10,false),heroHair,0,0,0,hero.rig);
+  const tie=cylinder(.045,1.98,.405,.075,.075,.065,heroGold,16,hero.rig);tie.rotation.z=.2;
+  // Red wool mantle lies over the left shoulder and crosses the upper chest.
+  const mantleShape=new THREE.Shape();
+  mantleShape.moveTo(-.43,1.73);mantleShape.quadraticCurveTo(-.24,1.91,.02,1.76);
+  mantleShape.lineTo(.18,1.53);mantleShape.quadraticCurveTo(-.08,1.61,-.31,1.47);
+  mantleShape.lineTo(-.43,1.73);
+  const mantle=mesh(new THREE.ShapeGeometry(mantleShape,18),actorMats.red,0,0,-.255,hero.rig);mantle.material.side=THREE.DoubleSide;
+  const clasp=sphere(-.30,1.72,-.29,.09,.09,.035,heroGold,hero.rig);
+  const chestRidge=mesh(new THREE.TorusGeometry(.205,.018,10,40,Math.PI),heroGold,0,1.49,-.242,hero.rig);chestRidge.rotation.z=Math.PI;
+  // Layered pteruges and stitched leather skirt panels.
+  for(let i=0;i<9;i++){
+    const a=(i/9)*Math.PI*2;
+    const panel=mesh(new THREE.BoxGeometry(.115,.43,.055),i%2?actorMats.red:heroLeather,Math.sin(a)*.245,.73,Math.cos(a)*.17,hero.rig);
+    panel.rotation.y=a;panel.rotation.z=Math.sin(a)*.08;
+    const rivet=sphere(Math.sin(a)*.245,.91,Math.cos(a)*.205,.022,.022,.018,heroGold,hero.rig);
+  }
+  // Bronze forearm guards, a sword at the hip, and a bow/quiver on the back.
+  for(const side of [-1,1]){
+    const guard=mesh(new THREE.CylinderGeometry(.105,.09,.27,24),actorMats.bronze,side*.39,1.12,-.005,hero.rig);guard.rotation.z=side*.10;
+    for(let n=0;n<3;n++){const band=mesh(new THREE.TorusGeometry(.098,.012,8,24),heroGold,side*.39,1.02+n*.09,-.005,hero.rig);band.rotation.x=Math.PI/2;}
+  }
+  const swordGrip=cylinder(.045,.92,-.28,.045,.045,.32,heroLeather,12,hero.rig);swordGrip.rotation.z=-.3;
+  const swordPommel=sphere(.045,1.09,-.28,.065,.065,.055,heroGold,hero.rig);
+  const swordGuard=mesh(new THREE.BoxGeometry(.31,.045,.065),heroGold,.045,.80,-.28,hero.rig);swordGuard.rotation.z=-.22;
+  const swordBlade=mesh(new THREE.ConeGeometry(.085,.82,4),mat('heroSwordSteel',0xb7c0bd,.28,.72),.045,.37,-.28,hero.rig);swordBlade.rotation.z=Math.PI;
+  const quiver=cylinder(.28,1.53,.27,.115,.14,.72,heroLeather,16,hero.rig);quiver.rotation.z=-.22;
+  for(let n=0;n<5;n++){const arrow=cylinder(.28+(n-2)*.035,1.94,.27,.012,.012,.53,heroGold,6,hero.rig);arrow.rotation.z=-.22+(n-2)*.025;}
+  const bowCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(-.42,1.95,.30),new THREE.Vector3(-.56,1.62,.34),new THREE.Vector3(-.49,1.28,.36)]);
+  mesh(new THREE.TubeGeometry(bowCurve,24,.025,8,false),heroLeather,0,0,0,hero.rig);
   // Start on the rocky shore facing the bay and distant Greek acropolis.
   player.position.set(0,0,72);player.rotation.y=Math.PI;
   // Ancient Greek hero: keep the purpose-built period costume model.
