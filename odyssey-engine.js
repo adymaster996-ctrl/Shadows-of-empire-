@@ -201,6 +201,23 @@ try {
     }
     part(new THREE.CylinderGeometry(.275,.245,.12,24),leather,0,1.02,0);
     part(new THREE.CylinderGeometry(.29,.29,.055,24),actorMats.gold,0,1.07,0);
+    // Layered linen chiton, pleats and embroidered hem.
+    for(let side=-1;side<=1;side++){
+      const fold=part(new THREE.CapsuleGeometry(.018,.49,5,8),linen,side*.105,.78,-.185);
+      fold.scale.set(.72,1,.42);
+    }
+    const hem=part(new THREE.CylinderGeometry(.258,.258,.045,32),actorMats.red,0,.535,0);hem.scale.z=.79;
+    const hemTrim=part(new THREE.TorusGeometry(.255,.012,6,32),actorMats.gold,0,.56,0);hemTrim.scale.z=.79;
+    // Cross-body leather baldric and decorated fastening.
+    const strap=part(new THREE.BoxGeometry(.075,.83,.055),leather,-.17,1.46,-.205);strap.rotation.z=-.28;
+    const strapEdge=part(new THREE.BoxGeometry(.018,.79,.012),actorMats.gold,-.205,1.46,-.238);strapEdge.rotation.z=-.28;
+    part(new THREE.BoxGeometry(.13,.11,.035),actorMats.gold,.12,1.08,-.19);
+    part(new THREE.BoxGeometry(.065,.05,.012),leather,.12,1.08,-.213);
+    // Small bronze and gold plates across the cuirass.
+    for(let row=0;row<2;row++)for(let col=-2;col<=2;col++){
+      const plate=part(new THREE.BoxGeometry(.085,.065,.025),row?actorMats.bronze:actorMats.gold,col*.105,1.37-row*.095,-.224);
+      plate.rotation.z=col*.025;
+    }
     for(let i=-2;i<=2;i++){
       const panel=part(new THREE.BoxGeometry(.13,.43,.065),i%2?tunicMat:actorMats.red,i*.125,.75,-.12);
       panel.rotation.z=i*.045;
@@ -271,21 +288,10 @@ try {
     return {root:rootActor,rig,arms,forearms,legs,calves,capePivot,headPivot,phase:0,walking:!!options.walking};
   }
   const hero=makeActor({scale:1.24,tunic:actorMats.blue,cape:actorMats.red}),player=hero.root;scene.add(player);const body=hero.rig;
-  // CC0 skinned humanoid with authored idle/walk/look animation clips.
-  let heroMixer=null,heroActions={},heroCurrentAction=null,heroModelReady=false;
-  new GLTFLoader().load('https://tevy.dev/models/casual-walker/v1/lod0.glb',gltf=>{
-    const model=gltf.scene;model.scale.setScalar(1.48);model.rotation.y=Math.PI;
-    model.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;if(n.material){n.material=n.material.clone();const name=(n.name||'').toLowerCase();if(name.includes('hood')||name.includes('shirt')||name.includes('top'))n.material.color.set(0x344c60);if(name.includes('jean')||name.includes('pant'))n.material.color.set(0x343b43);}}});
-    player.add(model);body.visible=false;heroMixer=new THREE.AnimationMixer(model);
-    for(const clip of gltf.animations){const key=clip.name.toLowerCase().replace(/[^a-z]/g,'');if(key.includes('idle'))heroActions.idle=heroMixer.clipAction(clip);if(key.includes('walk'))heroActions.walk=heroMixer.clipAction(clip);if(key.includes('look'))heroActions.look=heroMixer.clipAction(clip);}
-    heroCurrentAction=heroActions.idle||heroActions.look||Object.values(heroActions)[0]||null;if(heroCurrentAction)heroCurrentAction.play();heroModelReady=true;
-    console.info('Animated hero loaded',gltf.animations.map(c=>c.name));
-  },undefined,e=>console.warn('Animated hero unavailable; procedural fallback remains',e));
-  function updateHeroAnimation(moving,dt){
-    if(!heroMixer)return;const next=moving?(heroActions.walk||heroActions.idle):(heroActions.idle||heroActions.look);
-    if(next&&next!==heroCurrentAction){next.reset().fadeIn(.2).play();if(heroCurrentAction)heroCurrentAction.fadeOut(.2);heroCurrentAction=next;}
-    heroMixer.update(dt);
-  }
+  // Ancient Greek hero: keep the purpose-built period costume model.
+  // Never replace it with the modern casual-walker placeholder.
+  const heroModelReady=false;
+  function updateHeroAnimation(moving,dt){}
   const citizens=[],citizenLooks=[[actorMats.linen,actorMats.red],[actorMats.red,actorMats.blue],[actorMats.blue,actorMats.linen],[actorMats.leather,actorMats.red],[actorMats.linen,actorMats.blue],[actorMats.red,actorMats.linen],[actorMats.blue,actorMats.red],[actorMats.leather,actorMats.linen],[actorMats.linen,actorMats.leather],[actorMats.red,actorMats.blue]];
   const citizenSpots=[[-8,-42],[9,-30],[-15,-15],[15,-4],[-25,-72],[24,-88],[-7,18],[18,32],[-28,8],[30,-112]];
   citizenSpots.forEach((p,i)=>{const npc=makeActor({scale:.88+(i%3)*.06,tunic:citizenLooks[i][0],cape:citizenLooks[i][1],walking:true});npc.root.position.set(p[0],0,p[1]);scene.add(npc.root);citizens.push({...npc,homeX:p[0],homeZ:p[1],phase:i*1.7,speed:.45+(i%4)*.12});});
