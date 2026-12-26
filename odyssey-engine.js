@@ -50,6 +50,13 @@ try {
   const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 vPos; void main(){vPos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'varying vec3 vPos; void main(){float h=normalize(vPos).y; vec3 horizon=vec3(0.78,0.83,0.82); vec3 zenith=vec3(0.19,0.43,0.68); float t=smoothstep(-0.12,0.72,h); vec3 c=mix(horizon,zenith,t); c=mix(c,vec3(0.95,0.72,0.48),smoothstep(0.10,-0.18,h)*0.18); gl_FragColor=vec4(c,1.0);}'});
   const sky=new THREE.Mesh(skyGeo,skyMat);sky.renderOrder=-10;scene.add(sky);
   const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(8,20,16),new THREE.MeshBasicMaterial({color:0xffe0a0}));sunDisc.position.set(-175,112,-210);scene.add(sunDisc);
+  // Soft layered clouds and distant birds break up the empty sky without heavy textures.
+  const cloudMat=new THREE.MeshBasicMaterial({color:0xf2f2eb,transparent:true,opacity:.28,depthWrite:false});
+  const clouds=[];
+  for(let i=0;i<7;i++){const g=new THREE.Group();g.position.set(-210+i*67,67+(i%3)*15,-165+(i%4)*85);for(let j=0;j<5;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),cloudMat);puff.position.set((j-2)*5,Math.sin(j*1.7)*1.7,Math.cos(j*1.3)*2);puff.scale.set(7+(j%2)*3,2.3+(j%3)*.7,3.2);g.add(puff);}scene.add(g);clouds.push({group:g,phase:i*.9});}
+  const birds=[];
+  const birdMat=new THREE.MeshBasicMaterial({color:0x34464b,side:THREE.DoubleSide});
+  for(let i=0;i<6;i++){const g=new THREE.Group();for(const side of [-1,1]){const wing=new THREE.Mesh(new THREE.CapsuleGeometry(.055,.42,3,6),birdMat);wing.position.x=side*.25;wing.rotation.z=side*-.42;g.add(wing);}g.position.set(-95+i*34,34+(i%3)*8,-65+(i%4)*28);scene.add(g);birds.push({group:g,phase:i*1.4,baseX:g.position.x,baseY:g.position.y,baseZ:g.position.z});}
   const camera = new THREE.PerspectiveCamera(56,innerWidth/innerHeight,.1,700);
   const hemi = new THREE.HemisphereLight(0xd9efff,0x746047,2.0); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffe2b2,3.0); sun.position.set(-90,130,75); sun.castShadow=true;
@@ -579,12 +586,15 @@ try {
     setCharacterMotion(!!(f||s),!!keys.shift);
     const region=document.getElementById('region-note');if(region){const x=player.position.x,z=player.position.z;region.textContent=x>90?'EASTERN DISTRICT':x< -90?'WESTERN DISTRICT':z>85?'ALEXANDRIA HARBOUR':z< -120?'NORTHERN WALL':'ALEXANDRIA · CITY DISTRICT';}
     const t=performance.now()*.001;
+    clouds.forEach(c=>{c.group.position.x+=dt*.75;if(c.group.position.x>270)c.group.position.x=-270;c.group.position.y=67+Math.sin(t*.18+c.phase)*1.8;});
+    birds.forEach(b=>{b.group.position.x=b.baseX+Math.sin(t*.22+b.phase)*9;b.group.position.y=b.baseY+Math.sin(t*1.6+b.phase)*1.8;b.group.position.z=b.baseZ+Math.cos(t*.2+b.phase)*7;b.group.rotation.z=Math.sin(t*8+b.phase)*.28;});
     const seaPos=sea.geometry.attributes.position;
     for(let i=0;i<seaPos.count;i++){const x=seaBase[i*3],z=seaBase[i*3+1];seaPos.array[i*3+2]=Math.sin(x*.055+t*1.25)*.20+Math.sin(z*.09-t*.85)*.12+Math.sin((x+z)*.025+t*.6)*.14;}
     seaPos.needsUpdate=true;sea.geometry.computeVertexNormals();
     waveRings.forEach((r)=>{const p=(t*.7+r.phase)%1;r.mesh.position.x=Math.sin(t*.3+r.phase)*110+Math.cos(r.phase)*42;r.mesh.position.z=r.base+Math.cos(t*.25+r.phase)*10;r.mesh.scale.setScalar(.55+p*1.9);r.mesh.material.opacity=(1-p)*.15;});
     bayShips.forEach(ship=>{const bob=Math.sin(t*1.25+ship.phase)*.22;ship.hull.position.y=.55+bob;ship.sail.position.y=5.4+bob;ship.hull.position.x=ship.x+Math.sin(t*.18+ship.phase)*1.2;ship.sail.position.x=ship.hull.position.x;});
     if(heroModelReady)updateHeroAnimation(!!(f||s),dt);else animateActor(hero,t,!!(f||s),hero.speed||1);
+    if(vertical>.08){hero.legs[0].rotation.x=-.38;hero.legs[1].rotation.x=-.52;hero.calves[0].rotation.x=.48;hero.calves[1].rotation.x=.62;hero.arms[0].rotation.x=-.72;hero.arms[1].rotation.x=-.72;hero.rig.rotation.x=-.09;}
     citizens.forEach(npc=>{const phase=t*npc.speed+npc.phase;npc.root.position.x=npc.homeX+Math.sin(phase*.45)*1.7;npc.root.position.z=npc.homeZ+Math.cos(phase*.45)*1.7;npc.root.rotation.y=Math.atan2(Math.sin(phase*.45),Math.cos(phase*.45));animateActor(npc,t,true,.55);});
     guards.forEach(guard=>{
       const phase=t*.22+guard.phase;
