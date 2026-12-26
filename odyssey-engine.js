@@ -74,6 +74,7 @@ try {
   // Dense residential districts with varied roofs, balconies, stairs and courtyards
   let seed=7123;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
   const buildingPositions=[];
+  const facadeInstances={window:[],frame:[],shutter:[],lintel:[],door:[]};
   for(let z=-135;z<86;z+=17){
     for(let x=-96;x<=96;x+=16){
       if(Math.abs(x)<17 || (z>-35&&z<5&&Math.abs(x)<42))continue;
@@ -83,33 +84,37 @@ try {
       const base=box(bx,h/2,bz,w,h,d,rand()>.5?stone:pale);
       box(bx,h+.12,bz,w+.45,.3,d+.45,dark);
       const ridge=mesh(new THREE.ConeGeometry(Math.max(w,d)*.72,.9,4),rand()>.5?roof:roof2,bx,h+.72,bz);ridge.rotation.y=Math.PI/4;
-      // Deep-set windows, stone surrounds, shutters and carved lintels.
+      // Queue facade pieces for instanced rendering: rich detail without hundreds
+      // of extra draw calls on the tablet GPU.
       for(const side of [-1,1]){
-        const wx=bx+side*w*.24, wz=bz-d/2-.12, wy=Math.max(1.75,h*.43);
-        box(wx,wy,wz,.92,1.42,.16,dark);
-        box(wx,wy+.02,wz-.105,.72,1.19,.055,mat('windowShadow',0x292d2b));
-        for(const edge of [-1,1])box(wx+edge*.49,wy,wz-.15,.13,1.62,.19,pale);
-        box(wx,wy+.79,wz-.16,1.18,.18,.22,marble);
-        box(wx,wy-.79,wz-.16,1.18,.18,.22,marble);
-        for(const shutterSide of [-1,1]){
-          const shutter=box(wx+shutterSide*.28,wy,wz-.2,.22,1.02,.09,rand()>.5?roof:leather);
-          for(let slat=0;slat<4;slat++)box(shutter.position.x,wy-.37+slat*.24,wz-.255,.2,.035,.025,gold);
-        }
+        const wx=bx+side*w*.24,wz=bz-d/2-.12,wy=Math.max(1.75,h*.43);
+        facadeInstances.window.push([wx,wy,wz-.105,.72,1.19,.055]);
+        facadeInstances.frame.push([wx-.49,wy,wz-.15,.13,1.62,.19],[wx+.49,wy,wz-.15,.13,1.62,.19],[wx,wy+.79,wz-.16,1.18,.18,.22],[wx,wy-.79,wz-.16,1.18,.18,.22]);
+        facadeInstances.shutter.push([wx-.28,wy,wz-.2,.22,1.02,.09],[wx+.28,wy,wz-.2,.22,1.02,.09]);
         if(h>9){
-          box(wx,wy-1.02,wz-.35,1.38,.13,.55,leather);
-          for(let rail=-1;rail<=1;rail++)cylinder(wx+rail*.48,wy-.55,wz-.57,.035,.035,.82,gold,7);
-          cylinder(wx,wy-.17,wz-.57,.035,.035,1.0,gold,7);
+          facadeInstances.lintel.push([wx,wy-1.02,wz-.35,1.38,.13,.55]);
+          facadeInstances.lintel.push([wx-.48,wy-.55,wz-.57,.07,.82,.07],[wx,wy-.55,wz-.57,.07,.82,.07],[wx+.48,wy-.55,wz-.57,.07,.82,.07]);
         }
       }
-      // Arched entrance with stone jambs and a projecting lintel.
-      box(bx,h*.24,bz+d/2+.08,1.5,2.4,.2,leather);
-      for(const side of [-1,1])box(bx+side*.86,1.2,bz+d/2+.02,.18,2.55,.32,marble);
-      box(bx,2.52,bz+d/2+.02,1.95,.2,.34,gold);
+      facadeInstances.door.push([bx-.86,1.2,bz+d/2+.02,.18,2.55,.32],[bx+.86,1.2,bz+d/2+.02,.18,2.55,.32],[bx,2.52,bz+d/2+.02,1.95,.2,.34]);
       // rooftop parapet and small terrace
       if(rand()>.55){box(bx,h+.55,bz+d*.25,w*.8,.65,.35,pale);box(bx,h+.55,bz-d*.25,w*.8,.65,.35,pale);}
       buildingPositions.push({x:bx,z:bz,w,d,h});
     }
   }
+  // Batch facade details into a handful of GPU instanced meshes.
+  function addFacadeInstances(items,material){
+    if(!items.length)return;
+    const geo=new THREE.BoxGeometry(1,1,1),batch=new THREE.InstancedMesh(geo,material,items.length);
+    const dummy=new THREE.Object3D();
+    items.forEach((v,i)=>{dummy.position.set(v[0],v[1],v[2]);dummy.scale.set(v[3],v[4],v[5]);dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);});
+    batch.instanceMatrix.needsUpdate=true;batch.castShadow=true;batch.receiveShadow=true;scene.add(batch);
+  }
+  addFacadeInstances(facadeInstances.window,mat('windowGlass',0x34464a,.28,.12));
+  addFacadeInstances(facadeInstances.frame,marble);
+  addFacadeInstances(facadeInstances.shutter,leather);
+  addFacadeInstances(facadeInstances.lintel,gold);
+  addFacadeInstances(facadeInstances.door,gold);
   // Street life: market awnings, pottery, crates, lamps and public fountains.
   const canvasMats=[mat('awningOchre',0xb8793f),mat('awningCream',0xe5d5b5),mat('awningBlue',0x496b78),mat('pottery',0x9b5739),mat('wood',0x60442e)];
   function amphora(x,z,scale=1){
