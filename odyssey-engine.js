@@ -1,5 +1,16 @@
-import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/loaders/GLTFLoader.js';
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
+// Load Three.js with a CDN fallback. A failed remote import previously left
+// the old HUD visible over an empty background on some mobile browsers.
+let THREE;
+try {
+  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js');
+} catch (primaryError) {
+  try {
+    THREE = await import('https://unpkg.com/three@0.169.0/build/three.module.js');
+  } catch (fallbackError) {
+    document.body.innerHTML = '<main style="min-height:100vh;display:grid;place-items:center;background:#17232b;color:#f3e6ca;font:16px system-ui;padding:24px;text-align:center"><div><h2>SHADOWS OF EMPIRE</h2><p>The 3D engine could not download. Check your internet connection, then reload the page.</p><button onclick="location.reload()" style="padding:12px 20px;border-radius:10px;border:0;background:#d7ad69;color:#17232b;font-weight:800">RELOAD GAME</button></div></main>';
+    throw fallbackError;
+  }
+}
 
 (() => {
   const oldCanvas = document.querySelector('#game');
