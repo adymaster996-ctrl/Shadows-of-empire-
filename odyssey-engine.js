@@ -44,8 +44,13 @@ try {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x9fc4d0);
-  scene.fog = new THREE.Fog(0x9fc4d0,125,390);
-  const camera = new THREE.PerspectiveCamera(56,innerWidth/innerHeight,.1,650);
+  scene.fog = new THREE.Fog(0x9fc4d0,155,470);
+  // Cinematic Mediterranean sky gradient and warm sun disc.
+  const skyGeo=new THREE.SphereGeometry(620,32,20);
+  const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 vPos; void main(){vPos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'varying vec3 vPos; void main(){float h=normalize(vPos).y; vec3 horizon=vec3(0.78,0.83,0.82); vec3 zenith=vec3(0.19,0.43,0.68); float t=smoothstep(-0.12,0.72,h); vec3 c=mix(horizon,zenith,t); c=mix(c,vec3(0.95,0.72,0.48),smoothstep(0.10,-0.18,h)*0.18); gl_FragColor=vec4(c,1.0);}'});
+  const sky=new THREE.Mesh(skyGeo,skyMat);sky.renderOrder=-10;scene.add(sky);
+  const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(8,20,16),new THREE.MeshBasicMaterial({color:0xffe0a0}));sunDisc.position.set(-175,112,-210);scene.add(sunDisc);
+  const camera = new THREE.PerspectiveCamera(56,innerWidth/innerHeight,.1,700);
   const hemi = new THREE.HemisphereLight(0xd9efff,0x746047,2.0); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffe2b2,3.0); sun.position.set(-90,130,75); sun.castShadow=true;
   sun.shadow.mapSize.set(1024,1024); sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=150;sun.shadow.camera.bottom=-150;scene.add(sun);
@@ -60,7 +65,12 @@ try {
   function ground(x,z,w,d,material){box(x,-.55,z,w,1,d,material);}
   // Mainland, sea and rocky coast
   ground(0,-65,360,470,mat('earth',0x8e805e));
-  const sea=box(0,-.18,190,420,.25,170,water);sea.receiveShadow=true;
+  const seaGeo=new THREE.PlaneGeometry(420,170,56,28);
+  const sea=mesh(seaGeo,new THREE.MeshStandardMaterial({color:0x287f9e,roughness:.24,metalness:.16,transparent:true,opacity:.96}),0,-.18,190);
+  sea.rotation.x=-Math.PI/2;sea.receiveShadow=true;
+  const seaBase=seaGeo.attributes.position.array.slice();
+  const waveRings=[];
+  for(let i=0;i<18;i++){const ring=mesh(new THREE.RingGeometry(.45,.62,28),new THREE.MeshBasicMaterial({color:0xc6e1dc,transparent:true,opacity:.18,side:THREE.DoubleSide,depthWrite:false}),-170+(i*41)%340,-.035,126+(i*29)%130);ring.rotation.x=-Math.PI/2;waveRings.push({mesh:ring,phase:i*.83,base:126+(i*29)%130});}
   for(let i=0;i<32;i++){const x=-165+i*10.5;const rock=sphere(x,-.2+Math.sin(i*2)*.5,122+(i%4)*5,6,2.5,8,mat('rock'+i,0x827d6c));}
   // Main island road network
   for(let z=-170;z<100;z+=34)box(0,.015,z,230,.09,7,road);
@@ -471,22 +481,25 @@ try {
   let discoveredViewpoints=0;
   function setCharacterMotion(moving,running){hero.walking=moving;hero.speed=running?1.65:1;}
   function animateActor(actor,time,active,speed=1){
-    const phase=time*8*speed+actor.phase,swing=active?Math.sin(phase)*.58:Math.sin(time*1.6+actor.phase)*.025;
+    const phase=time*8*speed+actor.phase;
+    const swing=active?Math.sin(phase)*(speed>1.35?.72:.48):Math.sin(time*1.6+actor.phase)*.018;
+    const lift=active?Math.max(0,Math.sin(phase))*(speed>1.35?.16:.105):0;
     actor.legs[0].rotation.x=swing;actor.legs[1].rotation.x=-swing;
-    actor.calves[0].rotation.x=Math.max(0,-swing)*.8;actor.calves[1].rotation.x=Math.max(0,swing)*.8;
-    actor.arms[0].rotation.x=-swing*.78;actor.arms[1].rotation.x=swing*.78;
-    actor.forearms[0].rotation.x=-.12+Math.max(0,swing)*.35;actor.forearms[1].rotation.x=-.12+Math.max(0,-swing)*.35;
-    actor.arms[0].rotation.z=active?-.045:Math.sin(time*1.3+actor.phase)*.012;
-    actor.arms[1].rotation.z=active?.045:Math.sin(time*1.3+actor.phase+1)*.012;
-    actor.rig.rotation.z=active?Math.sin(phase)*.035:Math.sin(time*1.2+actor.phase)*.008;
-    actor.rig.rotation.x=active?Math.sin(phase*2)*.035:Math.sin(time*1.1+actor.phase)*.008;
-    actor.headPivot.rotation.y=Math.sin(time*1.15+actor.phase)*.045;
-    actor.headPivot.rotation.x=Math.sin(time*.8+actor.phase)*.018;
-    const gait=active?(speed>1.35?.34:.22):.06;
-    actor.capePivot.rotation.x=.08+Math.sin(time*5+actor.phase)*(.12+gait)+(active?.22:0);
-    actor.capePivot.rotation.z=Math.sin(time*4.2+actor.phase)*(.055+gait*.18)+(active?Math.sin(phase)*.07:0);
-    actor.capePivot.rotation.y=Math.sin(time*3.1+actor.phase)*(.035+gait*.12);
-    actor.rig.position.y=active?Math.abs(Math.sin(phase))*(speed>1.35?.09:.065):Math.sin(time*2+actor.phase)*.022;
+    actor.calves[0].rotation.x=Math.max(0,-swing)*.95;actor.calves[1].rotation.x=Math.max(0,swing)*.95;
+    actor.arms[0].rotation.x=-swing*.72-.06;actor.arms[1].rotation.x=swing*.72-.06;
+    actor.forearms[0].rotation.x=-.16+Math.max(0,swing)*.42;actor.forearms[1].rotation.x=-.16+Math.max(0,-swing)*.42;
+    actor.arms[0].rotation.z=active?-.075:Math.sin(time*1.3+actor.phase)*.018;
+    actor.arms[1].rotation.z=active?.075:Math.sin(time*1.3+actor.phase+1)*.018;
+    actor.rig.rotation.z=active?Math.sin(phase)*.045:Math.sin(time*.7+actor.phase)*.012;
+    actor.rig.rotation.x=active?-.035+Math.sin(phase*2)*.045:Math.sin(time*.8+actor.phase)*.012;
+    actor.headPivot.rotation.y=Math.sin(time*.72+actor.phase)*.075;
+    actor.headPivot.rotation.x=Math.sin(time*.53+actor.phase)*.025+(active?-.035:0);
+    const gait=active?(speed>1.35?.42:.25):.045;
+    actor.capePivot.rotation.x=.08+Math.sin(time*5.2+actor.phase)*(.13+gait)+(active?.24:0);
+    actor.capePivot.rotation.z=Math.sin(time*4.5+actor.phase)*(.065+gait*.2)+(active?Math.sin(phase)*.085:0);
+    actor.capePivot.rotation.y=Math.sin(time*3.1+actor.phase)*(.04+gait*.14);
+    actor.rig.position.y=active?lift+Math.abs(Math.sin(phase))*(speed>1.35?.055:.035):Math.sin(time*2+actor.phase)*.018;
+    actor.rig.position.x=active?Math.sin(phase)*.018:Math.sin(time*.6+actor.phase)*.008;
   }
   // Chapter 1 exploration objectives and discoverable seals
   const gameState={quest:0,relics:0,paused:false};
@@ -565,7 +578,13 @@ try {
     jumpV-=18*dt;vertical=Math.max(0,vertical+jumpV*dt);if(vertical===0)jumpV=0;player.position.y=vertical;
     setCharacterMotion(!!(f||s),!!keys.shift);
     const region=document.getElementById('region-note');if(region){const x=player.position.x,z=player.position.z;region.textContent=x>90?'EASTERN DISTRICT':x< -90?'WESTERN DISTRICT':z>85?'ALEXANDRIA HARBOUR':z< -120?'NORTHERN WALL':'ALEXANDRIA · CITY DISTRICT';}
-    const t=performance.now()*.001;bayShips.forEach(ship=>{const bob=Math.sin(t*1.25+ship.phase)*.22;ship.hull.position.y=.55+bob;ship.sail.position.y=5.4+bob;ship.hull.position.x=ship.x+Math.sin(t*.18+ship.phase)*1.2;ship.sail.position.x=ship.hull.position.x;});if(heroModelReady)updateHeroAnimation(!!(f||s),dt);else animateActor(hero,t,!!(f||s),hero.speed||1);
+    const t=performance.now()*.001;
+    const seaPos=sea.geometry.attributes.position;
+    for(let i=0;i<seaPos.count;i++){const x=seaBase[i*3],z=seaBase[i*3+1];seaPos.array[i*3+2]=Math.sin(x*.055+t*1.25)*.20+Math.sin(z*.09-t*.85)*.12+Math.sin((x+z)*.025+t*.6)*.14;}
+    seaPos.needsUpdate=true;sea.geometry.computeVertexNormals();
+    waveRings.forEach((r)=>{const p=(t*.7+r.phase)%1;r.mesh.position.x=Math.sin(t*.3+r.phase)*110+Math.cos(r.phase)*42;r.mesh.position.z=r.base+Math.cos(t*.25+r.phase)*10;r.mesh.scale.setScalar(.55+p*1.9);r.mesh.material.opacity=(1-p)*.15;});
+    bayShips.forEach(ship=>{const bob=Math.sin(t*1.25+ship.phase)*.22;ship.hull.position.y=.55+bob;ship.sail.position.y=5.4+bob;ship.hull.position.x=ship.x+Math.sin(t*.18+ship.phase)*1.2;ship.sail.position.x=ship.hull.position.x;});
+    if(heroModelReady)updateHeroAnimation(!!(f||s),dt);else animateActor(hero,t,!!(f||s),hero.speed||1);
     citizens.forEach(npc=>{const phase=t*npc.speed+npc.phase;npc.root.position.x=npc.homeX+Math.sin(phase*.45)*1.7;npc.root.position.z=npc.homeZ+Math.cos(phase*.45)*1.7;npc.root.rotation.y=Math.atan2(Math.sin(phase*.45),Math.cos(phase*.45));animateActor(npc,t,true,.55);});
     guards.forEach(guard=>{
       const phase=t*.22+guard.phase;
@@ -579,8 +598,9 @@ try {
       if(!detected)guard.alert=false;
     });
     relics.forEach((r,i)=>{if(!r.found){r.orb.rotation.y+=dt*.8;r.ring.rotation.z+=dt*.6;r.orb.position.y=1.35+Math.sin(performance.now()*.002+i)*.12;}});
-    camera.position.set(player.position.x+Math.sin(yaw)*7.1,player.position.y+3.15+pitch*3.2,player.position.z+Math.cos(yaw)*7.1);
-    camera.lookAt(player.position.x,1.38+player.position.y,player.position.z);
+    const cameraTarget=new THREE.Vector3(player.position.x+Math.sin(yaw)*7.7,player.position.y+3.35+pitch*3.15,player.position.z+Math.cos(yaw)*7.7);
+    camera.position.lerp(cameraTarget,1-Math.exp(-dt*5.8));
+    camera.lookAt(player.position.x,1.43+player.position.y,player.position.z);
     renderer.render(scene,camera);
   }
   camera.position.set(0,7,15);frame();
