@@ -251,14 +251,21 @@ try {
       headPart(new THREE.BoxGeometry(.09,.12,.11),actorMats.gold,0,2.34,.01);
       const plume=headPart(new THREE.SphereGeometry(.12,16,12),actorMats.red,0,2.48,.015);plume.scale.set(.55,1.7,1.8);
       for(let i=-2;i<=2;i++){const feather=headPart(new THREE.CapsuleGeometry(.035,.28,4,8),actorMats.red,i*.045,2.55,.025);feather.rotation.z=i*.09;}
-    }else{
-      // Short, sculpted curls and tied-back hair visible on ordinary citizens.
-      headEll(0,2.17,.045,.205,.12,.17,actorMats.hair);
-      for(let n=0;n<7;n++){
-        const a=(n/6)*Math.PI;
-        headEll(Math.cos(a)*.17,2.13+Math.sin(a)*.075,.07,.055,.06,.055,actorMats.hair);
+    } 
+    if(options.hood){
+      // Cloth cowl frames the face while leaving the eyes and nose visible.
+      const hoodMat=options.hoodMaterial||actorMats.dark;
+      const crown=headPart(new THREE.SphereGeometry(.247,28,18,0,Math.PI*2,0,Math.PI*.66),hoodMat,0,2.12,.075);
+      crown.scale.set(1.04,1.02,1.08);
+      for(const side of [-1,1]){
+        const hoodShape=new THREE.Shape();
+        hoodShape.moveTo(0,.12);hoodShape.quadraticCurveTo(side*.12,.08,side*.145,-.06);
+        hoodShape.lineTo(side*.12,-.25);hoodShape.quadraticCurveTo(side*.055,-.20,0,-.12);hoodShape.closePath();
+        const flap=headPart(new THREE.ShapeGeometry(hoodShape,8),hoodMat,side*.16,2.12,-.015);
+        flap.material.side=THREE.DoubleSide;
       }
-      headPart(new THREE.BoxGeometry(.25,.045,.055),actorMats.leather,0,2.12,.09);
+      const seam=headPart(new THREE.TorusGeometry(.205,.012,6,24,Math.PI),actorMats.gold,0,2.10,-.015);
+      seam.rotation.z=Math.PI;
     }
     // Jointed arms with cloth upper sleeves, skin forearms, bronze bracers and hands.
     const arms=[],forearms=[],legs=[],calves=[];
@@ -295,7 +302,7 @@ try {
     rootActor.scale.setScalar(scale);
     return {root:rootActor,rig,arms,forearms,legs,calves,capePivot,headPivot,phase:0,walking:!!options.walking};
   }
-  const hero=makeActor({scale:1.24,tunic:actorMats.blue,cape:actorMats.red,helmet:false}),player=hero.root;scene.add(player);const body=hero.rig;
+  const hero=makeActor({scale:1.24,tunic:actorMats.blue,cape:actorMats.red,helmet:false,hood:true}),player=hero.root;scene.add(player);const body=hero.rig;
   // Ancient Greek hero: keep the purpose-built period costume model.
   // Never replace it with the modern casual-walker placeholder.
   const heroModelReady=false;
@@ -308,6 +315,13 @@ try {
   archivistActor.root.position.set(30,0,18);
   archivistActor.root.rotation.y=Math.PI*.72;
   scene.add(archivistActor.root);
+  // Helmeted guard patrols introduce a stealth challenge in the city.
+  const guards=[];
+  [[-20,-48],[38,-58],[4,54]].forEach((p,i)=>{
+    const guard=makeActor({scale:1.02,tunic:actorMats.red,cape:actorMats.dark,helmet:true,walking:true});
+    guard.root.position.set(p[0],0,p[1]);scene.add(guard.root);
+    guards.push({...guard,homeX:p[0],homeZ:p[1],phase:i*2.1,alert:false});
+  });
   // Discoverable viewpoints at the city's major landmarks.
   const viewpoints=[
     {name:'TEMPLE OF ATHENA',x:-48,z:-85,found:false},
@@ -419,6 +433,17 @@ try {
     const region=document.getElementById('region-note');if(region){const x=player.position.x,z=player.position.z;region.textContent=x>90?'EASTERN DISTRICT':x< -90?'WESTERN DISTRICT':z>85?'ALEXANDRIA HARBOUR':z< -120?'NORTHERN WALL':'ALEXANDRIA · CITY DISTRICT';}
     const t=performance.now()*.001;if(heroModelReady)updateHeroAnimation(!!(f||s),dt);else animateActor(hero,t,!!(f||s),hero.speed||1);
     citizens.forEach(npc=>{const phase=t*npc.speed+npc.phase;npc.root.position.x=npc.homeX+Math.sin(phase*.45)*1.7;npc.root.position.z=npc.homeZ+Math.cos(phase*.45)*1.7;npc.root.rotation.y=Math.atan2(Math.sin(phase*.45),Math.cos(phase*.45));animateActor(npc,t,true,.55);});
+    guards.forEach(guard=>{
+      const phase=t*.22+guard.phase;
+      guard.root.position.x=guard.homeX+Math.sin(phase)*2.8;
+      guard.root.position.z=guard.homeZ+Math.cos(phase)*2.8;
+      guard.root.rotation.y=Math.atan2(Math.cos(phase),-Math.sin(phase));
+      animateActor(guard,t,true,.7);
+      const distance=Math.hypot(player.position.x-guard.root.position.x,player.position.z-guard.root.position.z);
+      const detected=distance<(keys.c?3.2:8.5);
+      if(detected&&!guard.alert){guard.alert=true;notify(keys.c?'A guard is close. Stay low.':'A guard spotted you! Move away or crouch with C.');}
+      if(!detected)guard.alert=false;
+    });
     relics.forEach((r,i)=>{if(!r.found){r.orb.rotation.y+=dt*.8;r.ring.rotation.z+=dt*.6;r.orb.position.y=1.35+Math.sin(performance.now()*.002+i)*.12;}});
     camera.position.set(player.position.x+Math.sin(yaw)*7.1,player.position.y+3.15+pitch*3.2,player.position.z+Math.cos(yaw)*7.1);
     camera.lookAt(player.position.x,1.38+player.position.y,player.position.z);
