@@ -168,6 +168,19 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.m
     const ring=mesh(new THREE.TorusGeometry(.65,.07,8,28),gold,p.x,1.35,p.z);ring.rotation.x=Math.PI/2;
     return {orb,ring,x:p.x,z:p.z,found:false};
   });
+  // Restore chapter progress on this device.
+  try{
+    const saved=JSON.parse(localStorage.getItem('soe_odyssey_progress')||'null');
+    if(saved&&Number.isInteger(saved.relics)&&saved.relics>=0&&saved.relics<=3){
+      gameState.relics=saved.relics;
+      gameState.quest=saved.relics===3?2:(saved.quest===1||saved.relics>0?1:0);
+      relics.forEach((r,i)=>{if(i<gameState.relics){r.found=true;r.orb.visible=false;r.ring.visible=false;}});
+    }
+  }catch(e){console.warn('Saved chapter progress could not be read',e);}
+  function saveProgress(){
+    try{localStorage.setItem('soe_odyssey_progress',JSON.stringify({quest:gameState.quest,relics:gameState.relics}));}
+    catch(e){console.warn('Chapter progress could not be saved',e);}
+  }
   const archivist={x:30,z:18};
   const tracker=document.createElement('div');
   Object.assign(tracker.style,{position:'absolute',right:'14px',top:'14px',width:'min(245px,42vw)',padding:'12px',borderRadius:'12px',background:'#101b22df',border:'1px solid #d6bd8a77',color:'#f3e6ca',font:'12px Arial',pointerEvents:'none'});
@@ -180,9 +193,9 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.m
   updateTracker();
   function interact(){
     const distance=(x,z)=>Math.hypot(player.position.x-x,player.position.z-z);
-    if(gameState.quest===0&&distance(archivist.x,archivist.z)<5){gameState.quest=1;notify('Archivist: Three ancient seals are hidden across Alexandria. Find them.');updateTracker();return;}
+    if(gameState.quest===0&&distance(archivist.x,archivist.z)<5){gameState.quest=1;saveProgress();notify('Archivist: Three ancient seals are hidden across Alexandria. Find them.');updateTracker();return;}
     const seal=relics.find(r=>!r.found&&distance(r.x,r.z)<4);
-    if(seal&&gameState.quest===1){seal.found=true;seal.orb.visible=false;seal.ring.visible=false;gameState.relics++;if(gameState.relics===3){gameState.quest=2;notify('Chapter complete! You restored the Chronicle.');}else notify('Seal discovered · '+gameState.relics+' of 3');updateTracker();try{localStorage.setItem('soe_odyssey_progress',JSON.stringify({quest:gameState.quest,relics:gameState.relics}));}catch(e){}return;}
+    if(seal&&gameState.quest===1){seal.found=true;seal.orb.visible=false;seal.ring.visible=false;gameState.relics++;if(gameState.relics===3){gameState.quest=2;notify('Chapter complete! You restored the Chronicle.');}else notify('Seal discovered · '+gameState.relics+' of 3');updateTracker();saveProgress();return;}
     notify('Explore the city to find the next objective.');
   }
   addEventListener('keydown',e=>{if(e.key.toLowerCase()==='e'&&!e.repeat)interact();});
