@@ -438,6 +438,7 @@ function nearbyBuilding(){
 function blockedAt(x,z){
  const radius=.62;
  for(const b of buildings){
+  if(player.jump>b.h+.08)continue;
   const dx=Math.abs(x-b.x),dz=Math.abs(z-b.z);
   if(dx < b.w*.5+radius && dz < b.d*.5+radius) return true;
  }
@@ -451,9 +452,12 @@ const wall=nearbyBuilding();
 if(player.climbing){
  if(!wall){player.climbing=false;player.climbY=0;}
  else{
-  player.climbY=Math.max(0,Math.min(wall.h+.5,player.climbY+forward*2.4*dt));
+  player.climbY=Math.max(0,Math.min(wall.h+.42,player.climbY+forward*3.1*dt));
   player.jump=player.climbY;
-  if(player.climbY<=0&&forward<0){player.climbing=false;player.jump=0;}
+  if(player.climbY>=wall.h+.4){
+   player.jump=wall.h+.16;player.climbing=false;player.climbY=0;player.vy=0;
+   say("Rooftop reached. Keep moving to cross the rooftops.");
+  }else if(player.climbY<=0&&forward<0){player.climbing=false;player.jump=0;}
  }
 }else if(Math.abs(forward)>.05){
  let speed=(crouched?2.1:(running||keys.Shift?7:4.1))*dt;
@@ -466,7 +470,19 @@ if(player.climbing){
  walk+=dt*(running||keys.Shift?14:9);
 }
 player.x=Math.max(-35,Math.min(158,player.x));player.z=Math.max(-175,Math.min(42,player.z));
-if(!player.climbing){player.vy-=5.8*dt;player.jump=Math.max(0,player.jump+player.vy*dt);if(player.jump===0)player.vy=0;}
+if(!player.climbing){
+ const previousHeight=player.jump;
+ player.vy-=5.8*dt;
+ player.jump=Math.max(0,player.jump+player.vy*dt);
+ if(player.vy<=0&&previousHeight>player.jump){
+  let landing=null;
+  for(const b of buildings){
+   if(player.x>b.x-b.w*.5-.25&&player.x<b.x+b.w*.5+.25&&player.z>b.z-b.d*.5-.25&&player.z<b.z+b.d*.5+.25&&previousHeight>=b.h&&player.jump<=b.h){if(!landing||b.h<landing.h)landing=b;}
+  }
+  if(landing){player.jump=landing.h+.16;player.vy=0;}
+ }
+ if(player.jump===0)player.vy=0;
+}
 let seen=false;
 for(const g of guards){if(!g.alive)continue;g.z+=g.dir*1.15*dt;if(g.z>g.maxZ||g.z<g.minZ)g.dir*=-1;const d=Math.hypot(player.x-g.x,player.z-g.z);if(d<(crouched?2.4:7.5)&&player.jump<.5){seen=true;g.alert=Math.min(1,g.alert+dt*(crouched?.12:.42));}else g.alert=Math.max(0,g.alert-dt*.24);}
 alertLevel=guards.reduce((m,g)=>Math.max(m,g.alert),0);
