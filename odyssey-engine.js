@@ -488,25 +488,36 @@ try {
   let discoveredViewpoints=0;
   function setCharacterMotion(moving,running){hero.walking=moving;hero.speed=running?1.65:1;}
   function animateActor(actor,time,active,speed=1){
-    const phase=time*8*speed+actor.phase;
-    const swing=active?Math.sin(phase)*(speed>1.35?.72:.48):Math.sin(time*1.6+actor.phase)*.018;
-    const lift=active?Math.max(0,Math.sin(phase))*(speed>1.35?.16:.105):0;
-    actor.legs[0].rotation.x=swing;actor.legs[1].rotation.x=-swing;
-    actor.calves[0].rotation.x=Math.max(0,-swing)*.95;actor.calves[1].rotation.x=Math.max(0,swing)*.95;
-    actor.arms[0].rotation.x=-swing*.72-.06;actor.arms[1].rotation.x=swing*.72-.06;
-    actor.forearms[0].rotation.x=-.16+Math.max(0,swing)*.42;actor.forearms[1].rotation.x=-.16+Math.max(0,-swing)*.42;
-    actor.arms[0].rotation.z=active?-.075:Math.sin(time*1.3+actor.phase)*.018;
-    actor.arms[1].rotation.z=active?.075:Math.sin(time*1.3+actor.phase+1)*.018;
-    actor.rig.rotation.z=active?Math.sin(phase)*.045:Math.sin(time*.7+actor.phase)*.012;
-    actor.rig.rotation.x=active?-.035+Math.sin(phase*2)*.045:Math.sin(time*.8+actor.phase)*.012;
-    actor.headPivot.rotation.y=Math.sin(time*.72+actor.phase)*.075;
-    actor.headPivot.rotation.x=Math.sin(time*.53+actor.phase)*.025+(active?-.035:0);
-    const gait=active?(speed>1.35?.42:.25):.045;
-    actor.capePivot.rotation.x=.08+Math.sin(time*5.2+actor.phase)*(.13+gait)+(active?.24:0);
-    actor.capePivot.rotation.z=Math.sin(time*4.5+actor.phase)*(.065+gait*.2)+(active?Math.sin(phase)*.085:0);
-    actor.capePivot.rotation.y=Math.sin(time*3.1+actor.phase)*(.04+gait*.14);
-    actor.rig.position.y=active?lift+Math.abs(Math.sin(phase))*(speed>1.35?.055:.035):Math.sin(time*2+actor.phase)*.018;
-    actor.rig.position.x=active?Math.sin(phase)*.018:Math.sin(time*.6+actor.phase)*.008;
+    // Faster, clearer alternating gait with a separate run cadence.
+    const running=speed>1.35;
+    const cadence=active?(running?14.2:10.4):1.35;
+    const phase=time*cadence*speed+actor.phase;
+    const stride=active?(running?.88:.66):.012;
+    const swing=Math.sin(phase)*stride;
+    const opposite=Math.sin(phase+Math.PI);
+    const lift=active?Math.max(0,Math.sin(phase))*(running?.19:.13):0;
+    actor.legs[0].rotation.x=swing;
+    actor.legs[1].rotation.x=-swing;
+    actor.calves[0].rotation.x=Math.max(0,-swing)*(running?1.22:1.08);
+    actor.calves[1].rotation.x=Math.max(0,swing)*(running?1.22:1.08);
+    // Arms counter-swing against the legs; elbows stay slightly bent.
+    actor.arms[0].rotation.x=-swing*.78-(active?.10:.025);
+    actor.arms[1].rotation.x=swing*.78-(active?.10:.025);
+    actor.forearms[0].rotation.x=-.22+Math.max(0,swing)*.48;
+    actor.forearms[1].rotation.x=-.22+Math.max(0,-swing)*.48;
+    actor.arms[0].rotation.z=active?-.09:Math.sin(time*.9+actor.phase)*.012;
+    actor.arms[1].rotation.z=active?.09:Math.sin(time*.9+actor.phase+1)*.012;
+    // Body reacts to each footfall, with a forward running lean.
+    actor.rig.rotation.z=active?Math.sin(phase)*.055:Math.sin(time*.55+actor.phase)*.009;
+    actor.rig.rotation.x=active?(running?-.105:-.055)+Math.sin(phase*2)*.035:Math.sin(time*.65+actor.phase)*.009;
+    actor.headPivot.rotation.y=Math.sin(time*.62+actor.phase)*.045;
+    actor.headPivot.rotation.x=Math.sin(time*.48+actor.phase)*.014+(active?(running?-.07:-.035):0);
+    const clothMotion=active?(running?.58:.38):.035;
+    actor.capePivot.rotation.x=.10+Math.sin(time*(running?10.5:7.5)+actor.phase)*(.12+clothMotion)+(active?(running?.34:.20):0);
+    actor.capePivot.rotation.z=Math.sin(time*(running?9:6.5)+actor.phase)*(.055+clothMotion*.16)+(active?Math.sin(phase)*.10:0);
+    actor.capePivot.rotation.y=Math.sin(time*(running?6.8:4.8)+actor.phase)*(.035+clothMotion*.12);
+    actor.rig.position.y=active?lift+Math.abs(Math.sin(phase))*(running?.045:.025):Math.sin(time*1.7+actor.phase)*.012;
+    actor.rig.position.x=active?Math.sin(phase)*.025:Math.sin(time*.5+actor.phase)*.005;
   }
   // Chapter 1 exploration objectives and discoverable seals
   const gameState={quest:0,relics:0,paused:false};
