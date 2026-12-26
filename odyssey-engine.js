@@ -147,51 +147,85 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.m
     const scale=options.scale||1,tunicMat=options.tunic||actorMats.blue,skinMat=options.skin||actorMats.skin;
     const part=(geo,material,x,y,z,parent=rig)=>mesh(geo,material,x,y,z,parent);
     const ell=(x,y,z,sx,sy,sz,material,parent=rig)=>sphere(x,y,z,sx,sy,sz,material,parent);
-    ell(0,.91,0,.30,.22,.20,actorMats.leather);
-    const torso=part(new THREE.CapsuleGeometry(.32,.48,8,20),tunicMat,0,1.32,0);torso.scale.set(1,.98,.82);
-    ell(0,1.52,0,.35,.22,.23,tunicMat);
-    part(new THREE.CylinderGeometry(.31,.34,.12,24),actorMats.gold,0,1.02,0);
-    part(new THREE.BoxGeometry(.12,.72,.055),actorMats.leather,-.14,1.34,-.207).rotation.z=-.28;
-    for(let i=-2;i<=2;i++){const panel=part(new THREE.BoxGeometry(.145,.46,.075),i%2?tunicMat:actorMats.red,i*.13,.72,-.12);panel.rotation.z=i*.055;}
-    part(new THREE.CylinderGeometry(.105,.12,.18,16),skinMat,0,1.70,0);
-    ell(0,1.94,-.005,.205,.255,.19,skinMat);
+    const bronze=actorMats.bronze, leather=actorMats.leather, linen=actorMats.linen;
+    // Anatomical torso: tapered waist, broad chest and visible shoulder line.
+    const torsoPts=[new THREE.Vector2(.19,0),new THREE.Vector2(.23,.12),new THREE.Vector2(.29,.38),new THREE.Vector2(.35,.66),new THREE.Vector2(.31,.84),new THREE.Vector2(.22,.94),new THREE.Vector2(.18,1.02)];
+    const torso=part(new THREE.LatheGeometry(torsoPts,24),tunicMat,0,.91,0);torso.scale.z=.78;
+    ell(0,1.69,0,.32,.12,.205,tunicMat);
+    ell(-.16,1.53,-.015,.18,.13,.17,skinMat);ell(.16,1.53,-.015,.18,.13,.17,skinMat);
+    // Layered leather-and-bronze cuirass and waist belt.
+    const chest=part(new THREE.SphereGeometry(1,24,16),bronze,0,1.47,-.125);chest.scale.set(.29,.29,.105);
     for(const side of [-1,1]){
-      ell(side*.205,1.94,0,.047,.075,.06,skinMat);
-      ell(side*.075,1.985,-.174,.033,.022,.018,actorMats.hair);
-      ell(side*.075,1.974,-.191,.012,.012,.009,actorMats.linen);
-      const brow=part(new THREE.BoxGeometry(.075,.025,.025),actorMats.hair,side*.075,2.025,-.18);brow.rotation.z=side*-.08;
+      const pectoral=ell(side*.145,1.49,-.215,.135,.13,.035,actorMats.gold);
+      const shoulder=ell(side*.355,1.56,0,.19,.16,.19,bronze);
+      const shoulderRim=part(new THREE.TorusGeometry(.145,.025,7,20),actorMats.gold,side*.36,1.57,-.045);shoulderRim.rotation.y=Math.PI/2;
     }
-    part(new THREE.ConeGeometry(.035,.10,8),skinMat,0,1.93,-.205);
-    part(new THREE.SphereGeometry(.225,28,18,0,Math.PI*2,0,Math.PI*.53),actorMats.bronze,0,2.105,0);
-    part(new THREE.TorusGeometry(.205,.025,8,28,Math.PI),actorMats.gold,0,2.08,-.01);
-    part(new THREE.BoxGeometry(.055,.34,.07),actorMats.red,0,2.34,.02);
+    part(new THREE.CylinderGeometry(.275,.245,.12,24),leather,0,1.02,0);
+    part(new THREE.CylinderGeometry(.29,.29,.055,24),actorMats.gold,0,1.07,0);
+    for(let i=-2;i<=2;i++){
+      const panel=part(new THREE.BoxGeometry(.13,.43,.065),i%2?tunicMat:actorMats.red,i*.125,.75,-.12);
+      panel.rotation.z=i*.045;
+      part(new THREE.BoxGeometry(.135,.045,.075),actorMats.gold,i*.125,.54,-.125);
+    }
+    // Neck, expressive face, ears, brows and hair visible below the helmet.
+    part(new THREE.CylinderGeometry(.105,.12,.19,18),skinMat,0,1.78,0);
+    ell(0,1.99,-.005,.205,.255,.185,skinMat);
+    for(const side of [-1,1]){
+      ell(side*.205,1.99,0,.047,.075,.055,skinMat);
+      ell(side*.078,2.025,-.166,.039,.024,.018,actorMats.dark);
+      ell(side*.078,2.024,-.187,.018,.012,.009,linen);
+      const brow=part(new THREE.BoxGeometry(.078,.025,.024),actorMats.hair,side*.078,2.066,-.174);brow.rotation.z=side*-.08;
+      ell(side*.078,2.07,-.19,.043,.012,.014,actorMats.hair);
+    }
+    const nose=part(new THREE.ConeGeometry(.043,.12,8),skinMat,0,1.985,-.205);nose.rotation.x=-.18;
+    part(new THREE.BoxGeometry(.075,.018,.018),actorMats.hair,0,1.91,-.184);
+    // Bronze Corinthian-inspired open-face helmet with cheek guards and crest.
+    const helmet=part(new THREE.SphereGeometry(.218,28,18,0,Math.PI*2,0,Math.PI*.53),bronze,0,2.17,0);
+    const browBand=part(new THREE.TorusGeometry(.208,.028,8,28,Math.PI*1.12),actorMats.gold,0,2.12,-.01);browBand.rotation.z=Math.PI*.94;
+    for(const side of [-1,1]){
+      const guard=part(new THREE.BufferGeometry(),bronze,side*.17,1.99,.015);
+      const shape=new THREE.Shape();shape.moveTo(0,.1);shape.lineTo(side*.12,-.02);shape.lineTo(side*.105,-.27);shape.lineTo(side*.025,-.20);shape.closePath();
+      const guardMesh=part(new THREE.ShapeGeometry(shape),bronze,side*.12,2.02,-.01);guardMesh.rotation.y=side*.12;
+      ell(side*.17,1.93,.02,.035,.06,.035,actorMats.gold);
+    }
+    const crestBase=part(new THREE.BoxGeometry(.09,.12,.11),actorMats.gold,0,2.34,.01);
+    const plume=part(new THREE.SphereGeometry(.12,16,12),actorMats.red,0,2.48,.015);plume.scale.set(.55,1.7,1.8);
+    for(let i=-2;i<=2;i++){const feather=part(new THREE.CapsuleGeometry(.035,.28,4,8),actorMats.red,i*.045,2.55,.025);feather.rotation.z=i*.09;}
+    // Jointed arms with cloth upper sleeves, skin forearms, bronze bracers and hands.
     const arms=[],forearms=[],legs=[],calves=[];
     for(const side of [-1,1]){
-      ell(side*.36,1.52,0,.19,.16,.20,actorMats.bronze);
-      const arm=new THREE.Group();arm.position.set(side*.37,1.48,0);rig.add(arm);
-      part(new THREE.CapsuleGeometry(.105,.25,6,14),tunicMat,0,-.17,0,arm);
-      ell(0,-.34,0,.105,.105,.105,actorMats.skin,arm);
-      const fore=new THREE.Group();fore.position.set(0,-.35,0);arm.add(fore);
-      part(new THREE.CapsuleGeometry(.082,.24,6,14),skinMat,0,-.17,-.005,fore);
-      part(new THREE.CylinderGeometry(.105,.11,.13,16),actorMats.leather,0,-.12,0,fore);
-      part(new THREE.CylinderGeometry(.108,.108,.075,16),actorMats.gold,0,-.31,0,fore);
-      ell(0,-.34,-.01,.085,.10,.08,skinMat,fore);arms.push(arm);forearms.push(fore);
-      const leg=new THREE.Group();leg.position.set(side*.155,.79,0);rig.add(leg);
-      part(new THREE.CapsuleGeometry(.125,.27,7,14),tunicMat,0,-.17,0,leg);
-      ell(0,-.34,0,.12,.12,.12,actorMats.leather,leg);
-      const calf=new THREE.Group();calf.position.set(0,-.35,0);leg.add(calf);
-      part(new THREE.CapsuleGeometry(.105,.29,7,14),actorMats.leather,0,-.19,0,calf);
-      part(new THREE.CylinderGeometry(.13,.13,.11,18),actorMats.bronze,0,-.30,0,calf);
-      part(new THREE.BoxGeometry(.19,.13,.31),actorMats.dark,0,-.36,-.075,calf);legs.push(leg);calves.push(calf);
+      const arm=new THREE.Group();arm.position.set(side*.37,1.55,0);rig.add(arm);
+      part(new THREE.CapsuleGeometry(.115,.23,7,16),tunicMat,0,-.16,0,arm);
+      ell(0,-.31,0,.105,.105,.105,skinMat,arm);
+      const fore=new THREE.Group();fore.position.set(0,-.34,0);arm.add(fore);
+      part(new THREE.CapsuleGeometry(.085,.24,7,16),skinMat,0,-.16,-.005,fore);
+      part(new THREE.CylinderGeometry(.11,.095,.15,18),bronze,0,-.13,0,fore);
+      part(new THREE.TorusGeometry(.10,.018,6,18),actorMats.gold,0,-.205,0,fore);
+      ell(0,-.34,-.01,.075,.105,.075,skinMat,fore);
+      for(let f=0;f<3;f++)part(new THREE.CapsuleGeometry(.018,.055,3,6),skinMat,(f-1)*.035,-.405,-.035,fore);
+      arms.push(arm);forearms.push(fore);
+      const leg=new THREE.Group();leg.position.set(side*.15,.98,0);rig.add(leg);
+      part(new THREE.CapsuleGeometry(.13,.31,8,16),tunicMat,0,-.19,0,leg);
+      ell(0,-.36,0,.12,.12,.12,skinMat,leg);
+      const calf=new THREE.Group();calf.position.set(0,-.38,0);leg.add(calf);
+      part(new THREE.CapsuleGeometry(.105,.31,8,16),skinMat,0,-.18,0,calf);
+      part(new THREE.CylinderGeometry(.135,.12,.19,18),bronze,0,-.23,0,calf);
+      part(new THREE.TorusGeometry(.125,.018,6,18),actorMats.gold,0,-.31,0,calf);
+      // Sandal foot with crossed leather straps.
+      part(new THREE.BoxGeometry(.19,.09,.32),leather,0,-.39,-.075,calf);
+      for(let n=0;n<2;n++){const strap=part(new THREE.BoxGeometry(.20,.035,.045),actorMats.gold,0,-.34,-.16+n*.11,calf);strap.rotation.y=.16;}
+      legs.push(leg);calves.push(calf);
     }
-    const capePivot=new THREE.Group();capePivot.position.set(0,1.58,.13);rig.add(capePivot);
-    const capeGeo=new THREE.BufferGeometry();
-    capeGeo.setAttribute('position',new THREE.Float32BufferAttribute([-.23,0,0,.23,0,0,-.31,-.42,.025,.31,-.42,.025,-.39,-.98,.12,.39,-.98,.12],3));
-    capeGeo.setIndex([0,2,1,1,2,3,2,4,3,3,4,5]);capeGeo.computeVertexNormals();
-    const cape=part(capeGeo,options.cape||actorMats.red,0,0,0,capePivot);cape.material.side=THREE.DoubleSide;
-    ell(-.22,1.57,-.02,.07,.07,.07,actorMats.gold);ell(.22,1.57,-.02,.07,.07,.07,actorMats.gold);
+    // A layered cape with a split hem; pivots and sways during movement.
+    const capePivot=new THREE.Group();capePivot.position.set(0,1.66,.12);rig.add(capePivot);
+    const capeMat=options.cape||actorMats.red;
+    const capeShape=new THREE.Shape();capeShape.moveTo(-.23,0);capeShape.quadraticCurveTo(0,-.08,.23,0);capeShape.lineTo(.36,-.53);capeShape.lineTo(.29,-1.08);capeShape.lineTo(.08,-.99);capeShape.lineTo(-.06,-1.1);capeShape.lineTo(-.29,-1.02);capeShape.lineTo(-.36,-.53);capeShape.closePath();
+    const cape=part(new THREE.ShapeGeometry(capeShape,8),capeMat,0,0,0,capePivot);cape.material.side=THREE.DoubleSide;
+    const capeEdge=part(new THREE.TorusGeometry(.29,.018,5,24,Math.PI),actorMats.gold,0,-.98,0,capePivot);capeEdge.rotation.z=Math.PI;
+    ell(-.22,1.62,-.02,.07,.07,.07,actorMats.gold);ell(.22,1.62,-.02,.07,.07,.07,actorMats.gold);
+    const headPivot=new THREE.Group();headPivot.position.set(0,1.99,0);rig.add(headPivot);
     rootActor.scale.setScalar(scale);
-    return {root:rootActor,rig,arms,forearms,legs,calves,capePivot,phase:0,walking:!!options.walking};
+    return {root:rootActor,rig,arms,forearms,legs,calves,capePivot,headPivot,phase:0,walking:!!options.walking};
   }
   const hero=makeActor({scale:1,tunic:actorMats.blue,cape:actorMats.red}),player=hero.root;scene.add(player);const body=hero.rig;
   const citizens=[],citizenLooks=[[actorMats.linen,actorMats.red],[actorMats.red,actorMats.blue],[actorMats.blue,actorMats.linen],[actorMats.leather,actorMats.red],[actorMats.linen,actorMats.blue],[actorMats.red,actorMats.linen],[actorMats.blue,actorMats.red],[actorMats.leather,actorMats.linen],[actorMats.linen,actorMats.leather],[actorMats.red,actorMats.blue]];
@@ -222,10 +256,13 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.m
     actor.calves[0].rotation.x=Math.max(0,-swing)*.8;actor.calves[1].rotation.x=Math.max(0,swing)*.8;
     actor.arms[0].rotation.x=-swing*.78;actor.arms[1].rotation.x=swing*.78;
     actor.forearms[0].rotation.x=-.12+Math.max(0,swing)*.35;actor.forearms[1].rotation.x=-.12+Math.max(0,-swing)*.35;
-    actor.rig.rotation.z=active?Math.sin(phase)*.025:0;
-    actor.capePivot.rotation.x=.08+Math.sin(time*5+actor.phase)*.12+(active?.16:0);
-    actor.capePivot.rotation.z=Math.sin(time*4+actor.phase)*.055;
-    actor.rig.position.y=active?Math.abs(Math.sin(phase))*.055:Math.sin(time*1.8+actor.phase)*.014;
+    actor.rig.rotation.z=active?Math.sin(phase)*.035:Math.sin(time*1.2+actor.phase)*.008;
+    actor.rig.rotation.x=active?Math.sin(phase*2)*.018:0;
+    actor.headPivot.rotation.y=Math.sin(time*1.15+actor.phase)*.045;
+    actor.headPivot.rotation.x=Math.sin(time*.8+actor.phase)*.018;
+    actor.capePivot.rotation.x=.08+Math.sin(time*5+actor.phase)*.16+(active?.24:0);
+    actor.capePivot.rotation.z=Math.sin(time*4+actor.phase)*.075+(active?Math.sin(phase)*.06:0);
+    actor.rig.position.y=active?Math.abs(Math.sin(phase))*.075:Math.sin(time*2+actor.phase)*.022;
   }
   // Chapter 1 exploration objectives and discoverable seals
   const gameState={quest:0,relics:0,paused:false};
