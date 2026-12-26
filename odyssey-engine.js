@@ -1,3 +1,4 @@
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/loaders/GLTFLoader.js';
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
 
 (() => {
@@ -117,6 +118,47 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.m
   const capeGeo=new THREE.BufferGeometry();const cp=[-.24,1.55,-.12,.24,1.55,-.12,-.42,.35,-.24,.42,.35,-.24];capeGeo.setAttribute('position',new THREE.Float32BufferAttribute(cp,3));capeGeo.setIndex([0,2,1,1,2,3]);capeGeo.computeVertexNormals();cape.geometry.dispose();cape.geometry=capeGeo;
   // Shoulder mantle and belt details
   box(0,1.48,-.01,.75,.16,.42,leather,body);box(0,.72,.01,.72,.12,.49,gold,body);
+  body.visible=false;
+  let characterMixer=null, characterActions={}, activeCharacterAction=null, characterReady=false;
+  const characterRoot=new THREE.Group();player.add(characterRoot);
+  const loader=new GLTFLoader();
+  loader.load('https://models.codelove.in/models/male-adult-18.glb',gltf=>{
+    const model=gltf.scene;
+    const bounds=new THREE.Box3().setFromObject(model);
+    const height=bounds.max.y-bounds.min.y;
+    model.scale.setScalar(2.0/height);
+    model.position.y=-bounds.min.y*model.scale.y;
+    model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    characterRoot.add(model);
+    const outfit=new THREE.Group();characterRoot.add(outfit);
+    const tunicMat=mat('heroTunic',0x244b68), bronzeMat=mat('heroBronze',0x987044,.42,.48), leatherMat=mat('heroLeather',0x493020);
+    const chest=sphere(0,1.23,0,.38,.44,.26,bronzeMat,outfit);
+    mesh(new THREE.CylinderGeometry(.30,.38,.38,24,1,true),tunicMat,0,.82,0,outfit);
+    box(0,1.00,0,.72,.12,.58,leatherMat,outfit);
+    for(const side of [-1,1]){
+      sphere(side*.34,1.42,0,.22,.13,.25,bronzeMat,outfit);
+      const skirt=box(side*.17,.56,.01,.27,.48,.12,tunicMat,outfit);skirt.rotation.z=side*-.08;
+    }
+    mesh(new THREE.SphereGeometry(.235,24,16,0,Math.PI*2,0,Math.PI*.57),bronzeMat,0,1.78,0,outfit);
+    box(0,1.99,0,.06,.34,.07,red,outfit);
+    const capeGeo=new THREE.BufferGeometry();
+    capeGeo.setAttribute('position',new THREE.Float32BufferAttribute([-.23,1.52,-.13,.23,1.52,-.13,-.43,.35,-.28,.43,.35,-.28],3));
+    capeGeo.setIndex([0,2,1,1,2,3]);capeGeo.computeVertexNormals();
+    const capeMesh=mesh(capeGeo,red,0,0,-.18,outfit);capeMesh.material.side=THREE.DoubleSide;
+    characterMixer=new THREE.AnimationMixer(model);
+    for(const clip of gltf.animations)characterActions[clip.name.toLowerCase()]=characterMixer.clipAction(clip);
+    const idle=Object.keys(characterActions).find(k=>k.includes('idle'))||Object.keys(characterActions)[0];
+    if(idle){activeCharacterAction=characterActions[idle];activeCharacterAction.play();}
+    characterReady=true;
+    const note=document.getElementById('region-note');if(note)note.textContent='Character model loaded · explore Alexandria';
+  },undefined,err=>{console.warn('Character model could not be loaded',err);});
+  function setCharacterMotion(moving,running){
+    if(!characterReady)return;
+    const names=Object.keys(characterActions);
+    const key=moving?(running?names.find(k=>k.includes('run')):names.find(k=>k.includes('walk'))):names.find(k=>k.includes('idle'));
+    const next=key?characterActions[key]:null;
+    if(next&&next!==activeCharacterAction){next.reset().fadeIn(.18).play();if(activeCharacterAction)activeCharacterAction.fadeOut(.18);activeCharacterAction=next;}
+  }
   // Camera follow and movement
   let yaw=0,pitch=.28,move={};let jumpV=0,vertical=0,clock=new THREE.Clock();
   const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();});
@@ -144,6 +186,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.m
     if(keys[' ']&&vertical<=0)jumpV=7.4;
     jumpV-=18*dt;vertical=Math.max(0,vertical+jumpV*dt);if(vertical===0)jumpV=0;player.position.y=vertical;
     body.position.y=Math.sin(performance.now()*.009)*(f||s?0.035:0);
+    setCharacterMotion(!!(f||s),!!keys.shift);if(characterMixer)characterMixer.update(dt);
     camera.position.set(player.position.x+Math.sin(yaw)*13,player.position.y+5.2+pitch*5,player.position.z+Math.cos(yaw)*13);
     camera.lookAt(player.position.x,1.1+player.position.y,player.position.z);
     renderer.render(scene,camera);
