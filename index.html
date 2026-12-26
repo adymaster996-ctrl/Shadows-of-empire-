@@ -234,80 +234,71 @@ function buildAssassinHood(){return buildRingMesh([[0,.27,.25],[.18,.30,.27],[.4
 function buildRobePanel(){return buildRingMesh([[0,.27,.17],[.12,.34,.20],[.72,.27,.16],[1,.19,.14]],10,true)}
 const assassinHoodMesh=buildAssassinHood(),assassinRobeMesh=buildRobePanel();
 function drawPerson(){
-const gait=Math.sin(walk),bob=Math.abs(gait)*.055,step=gait*.3,arm=Math.sin(walk+Math.PI)*.42,jumpPose=Math.min(1,player.jump*.55),cloakWave=Math.sin(walk*1.7)*.045;
-const tunic=[.78,.76,.68],leather=[.25,.12,.075],skin=[.48,.32,.23],bronze=[.68,.48,.22],dark=[.045,.055,.065],clothLight=[.88,.84,.73],trim=[.62,.39,.19],crimson=[.48,.055,.045],steel=[.42,.47,.49];
-// Split robe, belt and layered leather panels.
-pmesh(torsoMesh,0,.98+bob,0,.78,1.18,.82,tunic);
-pbox(0,.82+bob,-.225,.7,.82,.12,[.84,.8,.69]);
-pbox(0,.45+bob,-.02,.76,.13,.44,leather);pbox(0,.55+bob,-.255,.76,.2,.09,crimson);pbox(-.08,.56+bob,-.31,.12,.19,.035,bronze);
-pbox(0,.47+bob,-.25,.8,.12,.08,bronze);
-pbox(-.12,.49+bob,-.3,.08,.13,.08,dark);
-// Hooded shoulder mantle and rear cloak give the silhouette a distinct adventurer profile.
-pbox(0,1.08+bob,.22,.88,.92,.18,clothLight);
-pmesh(capeMesh,0,.79+bob,.25+cloakWave,.96,1,1,crimson,Math.sin(walk*1.7)*.035);
-pbox(0,.18+bob,.43+cloakWave*2,.72,.10,.08,clothLight);
-pbox(-.34,.92+bob,.31,.12,.8,.12,trim);
-pbox(.34,.92+bob,.31,.12,.8,.12,trim);
-// Legs, knee guards and boots.
-pmesh(limbMesh,-.2,.18+step,-.03,.29,.62,.32,[.72,.68,.59],-gait*.48);
-pmesh(limbMesh,.2,.18-step,.03,.29,.62,.32,[.72,.68,.59],gait*.48);
-pbox(-.2,.035+step,-.08,.32,.14,.42,dark,-gait*.48);
-pbox(.2,.035-step,-.08,.32,.14,.42,dark,gait*.48);
-pmesh(limbMesh,-.2,.34+step,-.2,.31,.2,.14,leather,-gait*.48);
-pmesh(limbMesh,.2,.34-step,-.2,.31,.2,.14,leather,gait*.48);
-// Arms, layered bracers and shoulder guards.
-pmesh(limbMesh,-.43,1.02+bob,-.02,.27,.72,.27,tunic,-arm*.22);
-pmesh(limbMesh,.43,1.02+bob,-.02,.27,.72,.27,tunic,arm*.22);
-pmesh(limbMesh,-.45,.68+arm*.32-jumpPose*.12,-.1,.22,.56,.23,tunic,-arm*.72-jumpPose*.65);
-pmesh(limbMesh,.45,.68-arm*.32-jumpPose*.12,-.1,.22,.56,.23,tunic,arm*.72+jumpPose*.65);
-pbox(-.45,.4+arm*.32,-.12,.22,.16,.24,steel,-arm*.72-jumpPose*.65);
-pbox(.45,.4-arm*.32,-.12,.22,.16,.24,steel,arm*.72+jumpPose*.65);
-pmesh(limbMesh,-.43,1.32+bob,-.02,.32,.22,.32,clothLight);
-pmesh(limbMesh,.43,1.32+bob,-.02,.32,.22,.32,clothLight);
-// Hood and face shadow: no copied character design or insignia.
-
-// Tailored robe panels, shoulder mantle and layered assassin armour.
-pmesh(assassinRobeMesh,-.23,.12+bob,-.18,.34,.94,.22,clothLight,-.06);
-pmesh(assassinRobeMesh,.23,.12+bob,-.18,.34,.94,.22,clothLight,.06);
-pbox(-.43,1.29+bob,-.015,.38,.24,.38,leather,-.18);pbox(.43,1.29+bob,-.015,.38,.24,.38,leather,.18);
-pbox(-.43,1.29+bob,-.22,.24,.12,.08,bronze,-.18);pbox(.43,1.29+bob,-.22,.24,.12,.08,bronze,.18);
-// Layered vambraces and the signature wrist-mounted blade housing.
-pbox(-.45,.55+arm*.32,-.20,.25,.34,.30,leather,-arm*.72-jumpPose*.65);
-pbox(-.45,.57+arm*.32,-.365,.22,.22,.08,steel,-arm*.72-jumpPose*.65);
-pbox(-.45,.57+arm*.32,-.42,.055,.06,.25,[.78,.8,.77],-arm*.72-jumpPose*.65);
-pbox(.45,.56-arm*.32,-.20,.24,.32,.28,leather,arm*.72+jumpPose*.65);
-// Belt pouches, metal buckles and layered cloth edging.
-pbox(-.31,.49+bob,-.34,.17,.24,.12,leather);pbox(.31,.49+bob,-.34,.17,.24,.12,leather);
-pbox(-.31,.56+bob,-.415,.12,.06,.035,bronze);pbox(.31,.56+bob,-.415,.12,.06,.035,bronze);
-// Pointed outer hood adds a stronger assassin silhouette.
-pmesh(assassinHoodMesh,0,1.52+bob,.005,.58,.78,.55,clothLight);
-
-pmesh(headMesh,0,1.68+bob,0,.48,.52,.46,skin);
-pmesh(hoodMesh,0,1.68+bob,.015,.62,.72,.58,clothLight);
-pbox(0,1.79+bob,-.19,.48,.12,.12,leather);
-pbox(0,1.69+bob,-.205,.34,.12,.035,dark);
-pbox(-.12,1.68+bob,-.225,.055,.055,.035,[.08,.08,.07]);
-pbox(.12,1.68+bob,-.225,.055,.055,.035,[.08,.08,.07]);
-pbox(0,1.48+bob,-.03,.56,.12,.5,leather);
-pbox(-.37,1.31+bob,.02,.14,.32,.17,[.48,.31,.18]);
-pbox(.37,1.31+bob,.02,.14,.32,.17,[.48,.31,.18]);
-// Small shoulder straps and back-mounted sheathed blade.
-pbox(-.28,1.25+bob,-.08,.1,.65,.1,trim);
-pbox(.28,1.25+bob,-.08,.1,.65,.1,trim);
-pbox(.38,.93+bob,.49,.12,.86,.14,dark);
-pbox(.38,1.39+bob,.49,.2,.12,.2,bronze);
-
- // Assassin signature: crossed leather harness, layered robe hem and wrist-mounted hidden blade.
- pbox(-.2,1.18+bob,-.275,.105,.68,.075,leather,-.38);
- pbox(.2,1.18+bob,-.275,.105,.68,.075,leather,.38);
- pbox(-.45,.43+arm*.32,-.31,.16,.13,.42,steel,-arm*.72-jumpPose*.65);
- pbox(-.45,.43+arm*.32,-.52,.09,.07,.48,steel,-arm*.72-jumpPose*.65);
- pbox(.45,.45-arm*.32,-.28,.26,.18,.28,leather,arm*.72+jumpPose*.65);
- pbox(0,.05+bob,.02,.82,.12,.18,clothLight);
- pbox(-.33,.08+bob,.03,.18,.1,.2,crimson);pbox(.33,.08+bob,.03,.18,.1,.2,crimson);
- pbox(0,1.94+bob,-.13,.34,.09,.28,clothLight);
- pbox(0,1.88+bob,-.27,.24,.07,.18,clothLight);
-
+ const gait=Math.sin(walk),bob=Math.abs(gait)*.045,step=gait*.28,arm=Math.sin(walk+Math.PI)*.38,jumpPose=Math.min(1,player.jump*.48),cloakWave=Math.sin(walk*1.65)*.055;
+ const skin=[.58,.39,.27],blue=[.12,.22,.29],blueLight=[.2,.34,.41],leather=[.20,.105,.055],darkLeather=[.105,.065,.04],bronze=[.67,.43,.17],brightBronze=[.86,.66,.31],red=[.43,.055,.035],linen=[.73,.65,.49],steel=[.35,.39,.39],gold=[.82,.62,.25];
+ // Greek mercenary silhouette: open face, swept hair, fitted cuirass, blue chiton and red travel cloak.
+ pmesh(torsoMesh,0,.99+bob,0,.78,1.14,.79,blue);
+ pbox(0,.83+bob,-.22,.72,.84,.12,blueLight);
+ // Leather-and-bronze cuirass with layered chest plates and engraved edging.
+ pmesh(torsoMesh,0,1.04+bob,-.075,.73,.92,.77,leather);
+ pbox(0,1.36+bob,-.255,.68,.12,.10,brightBronze);
+ pbox(0,1.20+bob,-.285,.62,.10,.08,bronze);
+ pbox(0,1.03+bob,-.292,.57,.10,.075,brightBronze);
+ pbox(0,.88+bob,-.275,.62,.09,.08,bronze);
+ pbox(-.16,1.18+bob,-.326,.045,.48,.035,gold);
+ pbox(.16,1.18+bob,-.326,.045,.48,.035,gold);
+ // Crossed harness and broad waist belt with bronze fittings.
+ pbox(-.20,1.19+bob,-.31,.10,.68,.075,darkLeather,-.34);
+ pbox(.20,1.19+bob,-.31,.10,.68,.075,darkLeather,.34);
+ pbox(0,.57+bob,-.29,.82,.14,.12,leather);
+ pbox(0,.58+bob,-.365,.18,.17,.045,brightBronze);
+ for(const side of [-1,1]){
+  pbox(side*.34,.48+bob,-.34,.18,.24,.13,darkLeather);
+  pbox(side*.34,.58+bob,-.415,.11,.06,.035,gold);
+  pbox(side*.25,.23+bob,-.25,.25,.46,.12,linen,side*.04);
+ }
+ // Red shoulder mantle and full cloth cape flowing behind the mercenary.
+ pmesh(capeMesh,0,.79+bob,.27+cloakWave,.98,1.12,1.02,red,Math.sin(walk*1.5)*.04);
+ pbox(0,1.42+bob,.13,.92,.16,.30,red);
+ // Exposed upper arms, leather wraps and bronze forearm guards.
+ pmesh(limbMesh,-.43,1.03+bob,-.01,.28,.68,.28,skin,-arm*.20);
+ pmesh(limbMesh,.43,1.03+bob,-.01,.28,.68,.28,skin,arm*.20);
+ pmesh(limbMesh,-.45,.68+arm*.30-jumpPose*.1,-.09,.23,.54,.23,blue,-arm*.68-jumpPose*.6);
+ pmesh(limbMesh,.45,.68-arm*.30-jumpPose*.1,-.09,.23,.54,.23,blue,arm*.68+jumpPose*.6);
+ pbox(-.45,.48+arm*.30,-.18,.27,.32,.28,leather,-arm*.68-jumpPose*.6);
+ pbox(.45,.48-arm*.30,-.18,.27,.32,.28,leather,arm*.68+jumpPose*.6);
+ pbox(-.45,.48+arm*.30,-.34,.29,.12,.08,bronze,-arm*.68-jumpPose*.6);
+ pbox(.45,.48-arm*.30,-.34,.29,.12,.08,bronze,arm*.68+jumpPose*.6);
+ // Articulated legs, blue linen skirt panels, leather greaves and sandals.
+ pmesh(limbMesh,-.2,.20+step,-.03,.29,.64,.30,skin,-gait*.45);
+ pmesh(limbMesh,.2,.20-step,.03,.29,.64,.30,skin,gait*.45);
+ pmesh(assassinRobeMesh,-.22,.12+bob,-.16,.32,.72,.20,blueLight,-.05);
+ pmesh(assassinRobeMesh,.22,.12+bob,-.16,.32,.72,.20,blueLight,.05);
+ pbox(-.2,.28+step,-.205,.30,.43,.13,leather,-gait*.45);
+ pbox(.2,.28-step,-.205,.30,.43,.13,leather,gait*.45);
+ pbox(-.2,.29+step,-.29,.32,.12,.07,bronze,-gait*.45);
+ pbox(.2,.29-step,-.29,.32,.12,.07,bronze,gait*.45);
+ pbox(-.2,.035+step,-.10,.34,.13,.43,darkLeather,-gait*.45);
+ pbox(.2,.035-step,-.10,.34,.13,.43,darkLeather,gait*.45);
+ // Head, swept-back hair and an open-faced bronze Greek helmet.
+ pmesh(headMesh,0,1.69+bob,0,.47,.52,.45,skin);
+ pbox(0,1.91+bob,.055,.52,.18,.43,darkLeather);
+ pbox(-.20,1.83+bob,.04,.16,.22,.34,[.16,.085,.045]);
+ pbox(.20,1.83+bob,.04,.16,.22,.34,[.16,.085,.045]);
+ pbox(0,1.92+bob,-.035,.58,.10,.50,bronze);
+ pbox(0,1.99+bob,-.035,.62,.07,.48,brightBronze);
+ pbox(-.29,1.72+bob,.015,.12,.38,.16,bronze);
+ pbox(.29,1.72+bob,.015,.12,.38,.16,bronze);
+ pbox(0,1.70+bob,-.22,.10,.32,.10,brightBronze);
+ // Red horsehair crest, kept low-profile for the mobile camera.
+ pmesh(assassinRobeMesh,0,2.02+bob,.04,.16,.42,.16,red);
+ pbox(0,2.16+bob,.10,.12,.22,.52,red);
+ // Small bronze shoulder plates and a sheathed short sword on the back.
+ pmesh(limbMesh,-.43,1.34+bob,.015,.34,.19,.34,bronze);
+ pmesh(limbMesh,.43,1.34+bob,.015,.34,.19,.34,bronze);
+ pbox(.43,.98+bob,.48,.13,.82,.15,darkLeather);
+ pbox(.43,1.42+bob,.48,.21,.13,.21,brightBronze);
+ pbox(.43,.56+bob,.48,.18,.12,.19,bronze);
 }
 
 const citizens=[
