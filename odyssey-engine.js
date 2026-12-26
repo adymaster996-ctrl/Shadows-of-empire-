@@ -110,7 +110,7 @@ try {
     box(b.x,2.48,front+.08,1.45,.22,.38,archStone);
     const arch=mesh(new THREE.TorusGeometry(.73,.105,10,32,Math.PI),archStone,b.x,2.42,front+.13);arch.rotation.z=Math.PI;
     box(b.x,.12,front+.22,1.8,.24,.72,marble);
-    for(let k=0;k<4;k++)box(b.x-.34+k*.22,1.15,front+.14,.035,1.72,.045,canvasMats[4]);
+    for(let k=0;k<4;k++)box(b.x-.34+k*.22,1.15,front+.14,.035,1.72,.045,woodDark);
     for(let yy of [.75,1.55])for(let side of [-1,1])sphere(b.x+side*.34,yy,front+.19,.045,.045,.035,gold);
     if(b.h>8&&i%3!==1){
       const by=Math.min(b.h-1,4.1),bz=b.z-b.d*.5-.58;
