@@ -102,62 +102,51 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.m
   // Harbour piers and ships
   for(const x of [-76,-42,0,42,76]){box(x,.35,110,5,.7,40,stone);for(let z=96;z<130;z+=8)cylinder(x,1,z,.3,.3,2,dark,8);}
   for(let i=0;i<9;i++){const x=-88+i*22,z=119+(i%3)*8;const hull=mesh(new THREE.CapsuleGeometry(1.7,8,4,10),dark,x,.8,z);hull.rotation.z=Math.PI/2;box(x,3,z, .35,4,.35,leather);const sail=mesh(new THREE.PlaneGeometry(5,4),pale,x,4.7,z);sail.rotation.y=.25;}
-  // Playable adventurer: smooth anatomical forms, layered cloth and bronze fittings
-  const player=new THREE.Group();scene.add(player);
-  const body=new THREE.Group();player.add(body);
-  sphere(0,1.05,0,.34,.52,.23,cloth,body);
-  const tunic=mesh(new THREE.CylinderGeometry(.28,.48,.9,24,1,true),cloth,0,.82,0,body);tunic.rotation.z=0;
-  sphere(0,1.77,0,.22,.27,.21,skin,body);
-  sphere(0,1.94,.015,.24,.13,.23,leather,body);
-  // open bronze helmet with crest
-  const helmet=mesh(new THREE.SphereGeometry(.27,24,14,0,Math.PI*2,0,Math.PI*.52),gold,0,1.98,0,body);
-  box(0,2.2,0,.055,.46,.07,red,body);
-  for(const side of [-1,1]){sphere(side*.37,1.35,0,.22,.12,.24,gold,body);cylinder(side*.19,.48,0,.105,.13,.78,leather,12,body);sphere(side*.19,.12,.03,.14,.12,.24,dark,body);}
-  // red cape with a shaped, tapered silhouette
-  const cape=mesh(new THREE.BufferGeometry(),red,0,0,0,body);
-  const capeGeo=new THREE.BufferGeometry();const cp=[-.24,1.55,-.12,.24,1.55,-.12,-.42,.35,-.24,.42,.35,-.24];capeGeo.setAttribute('position',new THREE.Float32BufferAttribute(cp,3));capeGeo.setIndex([0,2,1,1,2,3]);capeGeo.computeVertexNormals();cape.geometry.dispose();cape.geometry=capeGeo;
-  // Shoulder mantle and belt details
-  box(0,1.48,-.01,.75,.16,.42,leather,body);box(0,.72,.01,.72,.12,.49,gold,body);
-  body.visible=false;
-  let characterMixer=null, characterActions={}, activeCharacterAction=null, characterReady=false;
-  const characterRoot=new THREE.Group();player.add(characterRoot);
-  const loader=new GLTFLoader();
-  loader.load('https://models.codelove.in/models/male-adult-18.glb',gltf=>{
-    const model=gltf.scene;
-    const bounds=new THREE.Box3().setFromObject(model);
-    const height=bounds.max.y-bounds.min.y;
-    model.scale.setScalar(2.0/height);
-    model.position.y=-bounds.min.y*model.scale.y;
-    model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-    characterRoot.add(model);
-    const outfit=new THREE.Group();characterRoot.add(outfit);
-    const tunicMat=mat('heroTunic',0x244b68), bronzeMat=mat('heroBronze',0x987044,.42,.48), leatherMat=mat('heroLeather',0x493020);
-    const chest=sphere(0,1.23,0,.38,.44,.26,bronzeMat,outfit);
-    mesh(new THREE.CylinderGeometry(.30,.38,.38,24,1,true),tunicMat,0,.82,0,outfit);
-    box(0,1.00,0,.72,.12,.58,leatherMat,outfit);
+  // Articulated Greek adventurer and citizens, built locally so they work without a model download.
+  const actorMats={skin:mat('actorSkin',0xb97855),hair:mat('actorHair',0x30231e),blue:mat('actorBlue',0x244b68),linen:mat('actorLinen',0xd4c19b),red:mat('actorRed',0x873b2f),bronze:mat('actorBronze',0x987044,.38,.52),leather:mat('actorLeather',0x493020),dark:mat('actorDark',0x292522),gold:mat('actorGold',0xc79b4c,.32,.62)};
+  function makeActor(options={}){
+    const rootActor=new THREE.Group(),rig=new THREE.Group();rootActor.add(rig);
+    const scale=options.scale||1,tunicMat=options.tunic||actorMats.blue,skinMat=options.skin||actorMats.skin;
+    const part=(geo,material,x,y,z,parent=rig)=>mesh(geo,material,x,y,z,parent);
+    const ell=(x,y,z,sx,sy,sz,material,parent=rig)=>sphere(x,y,z,sx,sy,sz,material,parent);
+    ell(0,.91,0,.29,.22,.19,actorMats.leather);
+    const torso=part(new THREE.CapsuleGeometry(.30,.48,7,16),tunicMat,0,1.30,0);torso.scale.set(1,1,.78);
+    ell(0,1.48,-.005,.34,.29,.22,tunicMat);
+    const strap=part(new THREE.BoxGeometry(.105,.72,.055),actorMats.leather,-.13,1.34,-.205);strap.rotation.z=-.30;
+    part(new THREE.CylinderGeometry(.31,.32,.105,24),actorMats.gold,0,1.02,0);
+    for(let i=-1;i<=1;i++){const panel=part(new THREE.BoxGeometry(.19,.43,.075),i===0?tunicMat:actorMats.red,i*.19,.72,-.12);panel.rotation.z=i*.08;}
+    part(new THREE.CylinderGeometry(.09,.11,.16,16),skinMat,0,1.69,0);
+    ell(0,1.91,-.005,.205,.255,.19,skinMat);ell(0,2.075,.025,.212,.12,.195,actorMats.hair);ell(0,1.91,-.177,.13,.065,.035,actorMats.hair);
+    for(const side of [-1,1]){ell(side*.205,1.91,0,.045,.075,.055,skinMat);ell(side*.075,1.965,-.184,.025,.018,.012,actorMats.dark);ell(side*.075,1.972,-.195,.009,.009,.006,actorMats.linen);}
+    part(new THREE.ConeGeometry(.035,.11,8),skinMat,0,1.91,-.205);
+    part(new THREE.SphereGeometry(.225,24,16,0,Math.PI*2,0,Math.PI*.55),actorMats.bronze,0,2.08,0);
+    part(new THREE.BoxGeometry(.055,.31,.065),actorMats.red,0,2.30,.015);
+    for(const side of [-1,1]){const guard=part(new THREE.BoxGeometry(.065,.22,.13),actorMats.bronze,side*.17,1.91,-.015);guard.rotation.z=side*.18;}
+    const arms=[],legs=[];
     for(const side of [-1,1]){
-      sphere(side*.34,1.42,0,.22,.13,.25,bronzeMat,outfit);
-      const skirt=box(side*.17,.56,.01,.27,.48,.12,tunicMat,outfit);skirt.rotation.z=side*-.08;
+      ell(side*.36,1.53,0,.19,.16,.20,actorMats.bronze);
+      const arm=new THREE.Group();arm.position.set(side*.37,1.48,0);rig.add(arm);
+      ell(0,-.18,0,.115,.23,.12,tunicMat,arm);part(new THREE.CapsuleGeometry(.085,.24,5,12),skinMat,0,-.48,-.005,arm);
+      part(new THREE.CylinderGeometry(.105,.11,.12,16),actorMats.leather,0,-.34,0,arm);part(new THREE.CylinderGeometry(.105,.105,.09,16),actorMats.bronze,0,-.57,0,arm);ell(0,-.68,-.015,.09,.105,.085,skinMat,arm);arms.push(arm);
+      const leg=new THREE.Group();leg.position.set(side*.155,.78,0);rig.add(leg);
+      part(new THREE.CapsuleGeometry(.115,.34,6,12),actorMats.leather,0,-.23,0,leg);part(new THREE.CylinderGeometry(.12,.13,.30,16),tunicMat,0,-.29,-.005,leg);
+      part(new THREE.CylinderGeometry(.13,.12,.12,16),actorMats.bronze,0,-.43,0,leg);part(new THREE.BoxGeometry(.17,.13,.30),actorMats.dark,0,-.51,-.07,leg);legs.push(leg);
     }
-    mesh(new THREE.SphereGeometry(.235,24,16,0,Math.PI*2,0,Math.PI*.57),bronzeMat,0,1.78,0,outfit);
-    box(0,1.99,0,.06,.34,.07,red,outfit);
-    const capeGeo=new THREE.BufferGeometry();
-    capeGeo.setAttribute('position',new THREE.Float32BufferAttribute([-.23,1.52,-.13,.23,1.52,-.13,-.43,.35,-.28,.43,.35,-.28],3));
-    capeGeo.setIndex([0,2,1,1,2,3]);capeGeo.computeVertexNormals();
-    const capeMesh=mesh(capeGeo,red,0,0,-.18,outfit);capeMesh.material.side=THREE.DoubleSide;
-    characterMixer=new THREE.AnimationMixer(model);
-    for(const clip of gltf.animations)characterActions[clip.name.toLowerCase()]=characterMixer.clipAction(clip);
-    const idle=Object.keys(characterActions).find(k=>k.includes('idle'))||Object.keys(characterActions)[0];
-    if(idle){activeCharacterAction=characterActions[idle];activeCharacterAction.play();}
-    characterReady=true;
-    const note=document.getElementById('region-note');if(note)note.textContent='Character model loaded · explore Alexandria';
-  },undefined,err=>{console.warn('Character model could not be loaded',err);});
-  function setCharacterMotion(moving,running){
-    if(!characterReady)return;
-    const names=Object.keys(characterActions);
-    const key=moving?(running?names.find(k=>k.includes('run')):names.find(k=>k.includes('walk'))):names.find(k=>k.includes('idle'));
-    const next=key?characterActions[key]:null;
-    if(next&&next!==activeCharacterAction){next.reset().fadeIn(.18).play();if(activeCharacterAction)activeCharacterAction.fadeOut(.18);activeCharacterAction=next;}
+    const capePivot=new THREE.Group();capePivot.position.set(0,1.57,.12);rig.add(capePivot);
+    const capeGeo=new THREE.BufferGeometry();capeGeo.setAttribute('position',new THREE.Float32BufferAttribute([-.22,0,0,.22,0,0,-.34,-.98,.09,.34,-.98,.09],3));capeGeo.setIndex([0,2,1,1,2,3]);capeGeo.computeVertexNormals();
+    const cape=part(capeGeo,options.cape||actorMats.red,0,0,0,capePivot);cape.material.side=THREE.DoubleSide;
+    rootActor.scale.setScalar(scale);return {root:rootActor,rig,arms,legs,capePivot,phase:0,walking:!!options.walking};
+  }
+  const hero=makeActor({scale:1,tunic:actorMats.blue,cape:actorMats.red}),player=hero.root;scene.add(player);const body=hero.rig;
+  const citizens=[],citizenLooks=[[actorMats.linen,actorMats.red],[actorMats.red,actorMats.blue],[actorMats.blue,actorMats.linen],[actorMats.leather,actorMats.red],[actorMats.linen,actorMats.blue],[actorMats.red,actorMats.linen],[actorMats.blue,actorMats.red],[actorMats.leather,actorMats.linen],[actorMats.linen,actorMats.leather],[actorMats.red,actorMats.blue]];
+  const citizenSpots=[[-8,-42],[9,-30],[-15,-15],[15,-4],[-25,-72],[24,-88],[-7,18],[18,32],[-28,8],[30,-112]];
+  citizenSpots.forEach((p,i)=>{const npc=makeActor({scale:.88+(i%3)*.06,tunic:citizenLooks[i][0],cape:citizenLooks[i][1],walking:true});npc.root.position.set(p[0],0,p[1]);scene.add(npc.root);citizens.push({...npc,homeX:p[0],homeZ:p[1],phase:i*1.7,speed:.45+(i%4)*.12});});
+  function setCharacterMotion(moving,running){hero.walking=moving;hero.speed=running?1.65:1;}
+  function animateActor(actor,time,active,speed=1){
+    const swing=active?Math.sin(time*8*speed+actor.phase)*.62:Math.sin(time*1.6+actor.phase)*.035;
+    actor.legs[0].rotation.x=swing;actor.legs[1].rotation.x=-swing;actor.arms[0].rotation.x=-swing*.72;actor.arms[1].rotation.x=swing*.72;
+    actor.capePivot.rotation.x=.08+Math.sin(time*5+actor.phase)*.09+(active?.12:0);
+    actor.rig.position.y=active?Math.abs(Math.sin(time*8*speed+actor.phase))*.045:Math.sin(time*1.8+actor.phase)*.012;
   }
   // Chapter 1 exploration objectives and discoverable seals
   const gameState={quest:0,relics:0,paused:false};
@@ -226,8 +215,9 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.m
     if(f||s){const len=Math.hypot(f,s)||1;f/=len;s/=len;const dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;const nx=player.position.x+dx,nz=player.position.z+dz;if(!blocked(nx,player.position.z))player.position.x=nx;if(!blocked(player.position.x,nz))player.position.z=nz;player.rotation.y=Math.atan2(-dx,-dz);}
     if(keys[' ']&&vertical<=0)jumpV=7.4;
     jumpV-=18*dt;vertical=Math.max(0,vertical+jumpV*dt);if(vertical===0)jumpV=0;player.position.y=vertical;
-    body.position.y=Math.sin(performance.now()*.009)*(f||s?0.035:0);
-    setCharacterMotion(!!(f||s),!!keys.shift);if(characterMixer)characterMixer.update(dt);
+    setCharacterMotion(!!(f||s),!!keys.shift);
+    const t=performance.now()*.001;animateActor(hero,t,!!(f||s),hero.speed||1);
+    citizens.forEach(npc=>{const phase=t*npc.speed+npc.phase;npc.root.position.x=npc.homeX+Math.sin(phase*.45)*1.7;npc.root.position.z=npc.homeZ+Math.cos(phase*.45)*1.7;npc.root.rotation.y=Math.atan2(Math.sin(phase*.45),Math.cos(phase*.45));animateActor(npc,t,true,.55);});
     relics.forEach((r,i)=>{if(!r.found){r.orb.rotation.y+=dt*.8;r.ring.rotation.z+=dt*.6;r.orb.position.y=1.35+Math.sin(performance.now()*.002+i)*.12;}});
     camera.position.set(player.position.x+Math.sin(yaw)*13,player.position.y+5.2+pitch*5,player.position.z+Math.cos(yaw)*13);
     camera.lookAt(player.position.x,1.1+player.position.y,player.position.z);
