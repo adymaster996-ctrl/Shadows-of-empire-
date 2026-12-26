@@ -504,7 +504,7 @@ try {
     jumpV-=18*dt;vertical=Math.max(0,vertical+jumpV*dt);if(vertical===0)jumpV=0;player.position.y=vertical;
     setCharacterMotion(!!(f||s),!!keys.shift);
     const region=document.getElementById('region-note');if(region){const x=player.position.x,z=player.position.z;region.textContent=x>90?'EASTERN DISTRICT':x< -90?'WESTERN DISTRICT':z>85?'ALEXANDRIA HARBOUR':z< -120?'NORTHERN WALL':'ALEXANDRIA · CITY DISTRICT';}
-    const t=performance.now()*.001;if(heroModelReady)updateHeroAnimation(!!(f||s),dt);else animateActor(hero,t,!!(f||s),hero.speed||1);
+    const t=performance.now()*.001;bayShips.forEach(ship=>{const bob=Math.sin(t*1.25+ship.phase)*.22;ship.hull.position.y=.55+bob;ship.sail.position.y=5.4+bob;ship.hull.position.x=ship.x+Math.sin(t*.18+ship.phase)*1.2;ship.sail.position.x=ship.hull.position.x;});if(heroModelReady)updateHeroAnimation(!!(f||s),dt);else animateActor(hero,t,!!(f||s),hero.speed||1);
     citizens.forEach(npc=>{const phase=t*npc.speed+npc.phase;npc.root.position.x=npc.homeX+Math.sin(phase*.45)*1.7;npc.root.position.z=npc.homeZ+Math.cos(phase*.45)*1.7;npc.root.rotation.y=Math.atan2(Math.sin(phase*.45),Math.cos(phase*.45));animateActor(npc,t,true,.55);});
     guards.forEach(guard=>{
       const phase=t*.22+guard.phase;
