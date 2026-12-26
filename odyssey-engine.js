@@ -102,6 +102,33 @@ try {
       buildingPositions.push({x:bx,z:bz,w,d,h});
     }
   }
+  // Architectural pass: layered Hellenistic details on every residential block.
+  const archStone=mat('archStone',0xe8d7b4), roofTile=mat('roofTile',0x87432f), woodDark=mat('woodDark',0x38291f), plasterShade=mat('plasterShade',0xbca783);
+  buildingPositions.forEach((b,i)=>{
+    const front=b.z+b.d*.5+.08;
+    box(b.x,1.17,front,.98,2.35,.22,woodDark);
+    box(b.x,2.48,front+.08,1.45,.22,.38,archStone);
+    const arch=mesh(new THREE.TorusGeometry(.73,.105,10,32,Math.PI),archStone,b.x,2.42,front+.13);arch.rotation.z=Math.PI;
+    box(b.x,.12,front+.22,1.8,.24,.72,marble);
+    for(let k=0;k<4;k++)box(b.x-.34+k*.22,1.15,front+.14,.035,1.72,.045,canvasMats[4]);
+    for(let yy of [.75,1.55])for(let side of [-1,1])sphere(b.x+side*.34,yy,front+.19,.045,.045,.035,gold);
+    if(b.h>8&&i%3!==1){
+      const by=Math.min(b.h-1,4.1),bz=b.z-b.d*.5-.58;
+      box(b.x,by,bz,b.w*.72,.2,.95,woodDark);box(b.x,by+.55,bz-.39,b.w*.72,.13,.12,archStone);
+      for(let n=-2;n<=2;n++){const px=b.x+n*b.w*.14;box(px,by+.28,bz-.39,.09,.42,.09,marble);cylinder(px,by+.51,bz-.39,.11,.11,.08,gold,12);}
+      for(let side of [-1,1])box(b.x+side*b.w*.38,by-.18,bz,.28,.35,.35,archStone);
+    }
+    const roofY=b.h+.35;
+    for(let side of [-1,1]){
+      box(b.x,roofY,b.z+side*b.d*.43,b.w+.55,.22,.28,roofTile);
+      for(let t=0;t<5;t++){const tx=b.x-b.w*.42+t*b.w*.21;const tile=mesh(new THREE.CylinderGeometry(.13,.13,b.d*.78,10,1,true,0,Math.PI),roofTile,tx,roofY+.22,b.z);tile.rotation.x=Math.PI/2;tile.scale.set(1,.75,1);}
+    }
+    if(i%2===0)for(let side of [-1,1]){
+      const px=b.x+side*(b.w*.5-.32);box(px,b.h*.5,front-.05,.34,b.h,.38,archStone);
+      box(px,b.h-.18,front-.02,.58,.22,.55,gold);box(px,.25,front-.02,.62,.5,.58,marble);
+    }
+    for(let course=1;course<Math.floor(b.h/2);course++)box(b.x,b.h-course*2,b.z-b.d*.5-.025,b.w*.94,.035,.06,plasterShade);
+  });
   // Batch facade details into a handful of GPU instanced meshes.
   function addFacadeInstances(items,material){
     if(!items.length)return;
@@ -292,6 +319,29 @@ try {
       for(let n=0;n<2;n++){const strap=part(new THREE.BoxGeometry(.20,.035,.045),actorMats.gold,0,-.34,-.16+n*.11,calf);strap.rotation.y=.16;}
       legs.push(leg);calves.push(calf);
     }
+    // Detailed garment pass: facial features, woven folds, belt and cowl tailoring.
+    const eyeWhite=mat('actorEyeWhite',0xe7ddc9), iris=mat('actorIris',0x49352b), stitch=mat('actorStitch',0xd8bd83);
+    for(const side of [-1,1]){
+      headEll(side*.078,2.025,-.202,.021,.014,.008,eyeWhite);
+      headEll(side*.078,2.025,-.211,.009,.01,.006,iris);
+      if(!options.helmet){
+        const lock=headPart(new THREE.CapsuleGeometry(.045,.19,8,16),actorMats.hair,side*.17,2.12,.035);lock.rotation.z=side*.22;
+        for(let n=0;n<3;n++)headEll(side*(.13+n*.035),2.24-n*.055,.055,.052,.05,.05,actorMats.hair);
+      }
+    }
+    for(let n=-3;n<=3;n++){
+      const x=n*.066;const fold=part(new THREE.CapsuleGeometry(.012,.48,8,16),n%2?linen:stitch,x,.77,-.205);fold.rotation.z=n*.035;fold.scale.z=.55;
+      const sideFold=part(new THREE.CapsuleGeometry(.012,.39,8,16),linen,x*.88,.73,.17);sideFold.rotation.z=-n*.025;sideFold.scale.z=.5;
+    }
+    const belt=part(new THREE.CylinderGeometry(.292,.292,.09,48),leather,0,1.12,0);belt.scale.z=.82;
+    const beltRim=part(new THREE.TorusGeometry(.287,.018,10,48),stitch,0,1.16,0);beltRim.scale.z=.82;
+    const pouch=part(new THREE.BoxGeometry(.19,.22,.12),leather,.25,.94,-.17);pouch.rotation.z=-.12;
+    part(new THREE.BoxGeometry(.21,.045,.14),actorMats.gold,.25,1.06,-.18);
+    if(options.hood){
+      for(let side of [-1,1]){const rib=headPart(new THREE.TorusGeometry(.19,.018,8,32,Math.PI*.62),actorMats.leather,side*.015,2.13,.09);rib.rotation.z=side*.12;rib.rotation.y=side*.25;}
+      headEll(0,1.68,-.22,.07,.07,.025,actorMats.gold);
+      headEll(0,1.68,-.245,.032,.032,.012,actorMats.red);
+    }
     // A layered cape with a split hem; pivots and sways during movement.
     const capePivot=new THREE.Group();capePivot.position.set(0,1.66,.12);rig.add(capePivot);
     const capeMat=options.cape||actorMats.red;
@@ -417,7 +467,7 @@ try {
   const colliders=buildingPositions;
   function blocked(x,z){return colliders.some(b=>Math.abs(x-b.x)<b.w*.5+.45&&Math.abs(z-b.z)<b.d*.5+.45);}
   let messageTimer=0,lastRenderAt=0;
-  const frameInterval=1000/60;
+  const frameInterval=1000/45;
   function frame(now=performance.now()){
     requestAnimationFrame(frame);
     if(now-lastRenderAt<frameInterval)return;
