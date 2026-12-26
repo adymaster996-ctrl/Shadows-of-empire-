@@ -245,8 +245,40 @@ pbox(.28,1.25+bob,-.08,.1,.65,.1,trim);
 pbox(.38,.93+bob,.49,.12,.86,.14,dark);
 pbox(.38,1.39+bob,.49,.2,.12,.2,bronze);
 }
+
+const citizens=[
+ {name:'Market Merchant',role:'merchant',x:-4,z:-8,color:[.58,.31,.16],home:'Alexandria'},
+ {name:'Alexandrian Blacksmith',role:'blacksmith',x:4,z:-30,color:[.3,.32,.35],home:'Alexandria'},
+ {name:'Roman Merchant',role:'merchant',x:110,z:-22,color:[.62,.43,.19],home:'Rome'},
+ {name:'Roman Smith',role:'blacksmith',x:120,z:-10,color:[.32,.34,.38],home:'Rome'}
+];
+const greekLeaders=[
+ {name:'Leonidas',x:-25,z:-65,hp:100},{name:'Damon',x:24,z:-82,hp:100},
+ {name:'Theron',x:-26,z:-108,hp:100},{name:'Nikias',x:25,z:-125,hp:100},
+ {name:'Alexios',x:0,z:-137,hp:100}
+];
+const contracts=[
+ {name:'A Merchant’s Missing Cargo',kind:'side',done:false},
+ {name:'The Blacksmith’s Request',kind:'side',done:false},
+ {name:'The Five Greek Leaders',kind:'boss',done:false},
+ {name:'The Roman Forum',kind:'story',done:false}
+];
+let activeRegion='Alexandria';
+function drawNPC(x,z,color,scale=1){
+ box(x,.62*scale,z,.48*scale,1.24*scale,.42*scale,color);
+ box(x,1.42*scale,z,.4*scale,.42*scale,.4*scale,[.56,.39,.27]);
+ box(x,.16*scale,z-.03,.58*scale,.22*scale,.62*scale,[.17,.15,.13]);
+}
+function drawExpansionActors(){
+ for(const n of citizens)drawNPC(n.x,n.z,n.color,.9);
+ for(const g of greekLeaders)if(g.hp>0){
+   drawNPC(g.x,g.z,[.42,.18,.13],1.12);
+   box(g.x,2.05,g.z,.72,.12,.72,[.78,.58,.22]);
+ }
+}
+
 function world(){gl.clearColor(.61,.75,.77,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);const dist=10,cam=[player.x+Math.sin(cameraYaw)*dist,3.5+cameraPitch*6,player.z+Math.cos(cameraYaw)*dist],target=[player.x,1.05+player.jump,player.z];vp=mul(perspective(1.02,canvas.width/canvas.height,.1,260),lookAt(cam,target));
-if(worldReady){renderStaticWorld();drawPerson();return;}collectingStatic=true;
+if(worldReady){renderStaticWorld();drawPerson();drawExpansionActors();return;}collectingStatic=true;
 box(0,-.35,-55,88,.7,220,sand);box(0,-.01,-55,9,.12,205,[.58,.45,.31]);box(0,.04,-55,6.4,.1,205,[.68,.56,.42]);
 // Surrounding mainland: broad terrain beyond the city walls on both sides and behind.
 box(0,-.72,-70,230,.55,330,[.62,.54,.39]);
@@ -331,7 +363,30 @@ box(0,-.12,-163,92,.25,24,[.18,.43,.53]);box(0,.18,-150,70,.5,2.2,[.62,.53,.4]);
  box(-20,.25,-158,2,.5,18,[.58,.49,.37]);box(20,.25,-158,2,.5,18,[.58,.49,.37]);
  for(let x of [-25,-12,10,25])ship(x,-164, x%2?0.75:1);
  rockyCoast();
-collectingStatic=false;uploadStaticWorld();worldReady=true;renderStaticWorld();
+
+ // === EXPANSION: Rome district, larger world and Greek leader encounters ===
+ // Rome is a second explorable district connected through the eastern travel gate.
+ box(112,-.35,-70,104,.7,220,[.68,.57,.43]);
+ for(let x=72;x<=152;x+=16){
+   for(let z=-142;z<=12;z+=25){
+     const b={x,z,w:9,d:8,h:7+(Math.abs(x+z)%3)*.8};buildings.push(b);drawBuilding(b);addMidPolyDetails(b);
+   }
+ }
+ // Roman forum, basilica, aqueduct and amphitheatre landmarks.
+ box(112,.12,-68,34,.24,30,[.57,.46,.34]);
+ for(let x of [99,107,115,123,131]){column(x,-79,6);column(x,-57,6);}
+ box(115,6.3,-68,39,.7,3.2,[.65,.52,.37]);
+ box(115,6.8,-68,36,.22,2.5,gold);
+ for(let x of [84,140]){box(x,3,-96,3,6,3,stone);box(x,6.2,-96,4,.4,4,gold);}
+ for(let i=0;i<6;i++){box(145,.5+i*.35,-38,16-i*1.5,.3,11-i,[.67,.56,.43]);}
+ // Colonnaded market and blacksmith courtyard.
+ for(let x=91;x<=133;x+=7){column(x,-24,3.8);}
+ box(112,4,-24,48,.5,10,[.56,.3,.19]);
+ box(112,.25,-8,12,.5,8,darkStone);box(112,.62,-8,9,.2,6,bronze);
+ // Roman travel gate beside the Alexandria harbour.
+ box(38,2.5,-150,2,5,2,gold);box(42,2.5,-150,2,5,2,gold);box(40,5.1,-150,6,.7,2,gold);
+
+ collectingStatic=false;uploadStaticWorld();worldReady=true;renderStaticWorld();
 drawPerson();
 }
 function say(s){toast.textContent=s;toast.style.display='block';clearTimeout(say.timer);say.timer=setTimeout(()=>toast.style.display='none',2200)}
@@ -375,13 +430,40 @@ if(player.climbing){
  if(!blockedAt(player.x,nextZ))player.z=nextZ;
  walk+=dt*(running||keys.Shift?14:9);
 }
-player.x=Math.max(-35,Math.min(35,player.x));player.z=Math.max(-155,Math.min(42,player.z));
+player.x=Math.max(-35,Math.min(158,player.x));player.z=Math.max(-175,Math.min(42,player.z));
 if(!player.climbing){player.vy-=5.8*dt;player.jump=Math.max(0,player.jump+player.vy*dt);if(player.jump===0)player.vy=0;}
 if(!finished&&Math.hypot(player.x,player.z+23)<2.5){finished=true;mission.innerHTML='<b>CHAPTER I COMPLETE</b><br>You found the hidden viewpoint.';try{localStorage.setItem('soe_chapter1','1')}catch(e){}say('The viewpoint is yours. Chapter I complete!')}
 }
 function loop(now){if(!started)return;let dt=Math.min(.05,(now-last)/1000||.016);last=now;time+=dt;try{update(dt);world();if(gl.getError()!==gl.NO_ERROR)throw Error('WebGL GPU rendering error');requestAnimationFrame(loop)}catch(err){started=false;console.error('Game loop stopped:',err);toast.textContent='Graphics error: '+(err&&err.message?err.message:'unknown error');toast.style.display='block';toast.style.whiteSpace='normal';toast.style.maxWidth='85vw';}}
 menu.style.display='none';started=true;last=performance.now();requestAnimationFrame(loop);
-function action(a){if(a==='jump'&&player.jump===0){player.vy=5.5}if(a==='run'){running=true;clearTimeout(action.timer);action.timer=setTimeout(()=>running=false,850)}if(a==='interact'){const b=nearbyBuilding();if(b&&!player.climbing){player.climbing=true;player.climbY=Math.max(0,player.jump);player.vy=0;say('Climbing! Use ▲ to climb and ▼ to descend.');return}if(player.climbing){player.climbing=false;player.climbY=0;player.jump=0;say('You climbed down.');return}if(Math.hypot(player.x,player.z+23)<4){finished=true;mission.innerHTML='<b>CHAPTER I COMPLETE</b><br>You found the hidden viewpoint.';say('A new path opens beyond Alexandria.')}else say('Explore the main street and find the golden viewpoint.')}}
+
+function interactExpansion(){
+ let nearest=null,gap=Infinity;
+ for(const n of citizens){let d=Math.hypot(player.x-n.x,player.z-n.z);if(d<gap){gap=d;nearest=n;}}
+ for(const g of greekLeaders){if(g.hp>0){let d=Math.hypot(player.x-g.x,player.z-g.z);if(d<gap){gap=d;nearest=g;}}}
+ if(nearest&&gap<3.4){
+   if(nearest.hp!==undefined){
+     nearest.hp=Math.max(0,nearest.hp-25);
+     say(nearest.hp?'You struck '+nearest.name+'. Health: '+nearest.hp:'You defeated '+nearest.name+'!');
+     if(greekLeaders.every(g=>g.hp<=0)){contracts[2].done=true;mission.innerHTML='<b>GREEK LEADERS DEFEATED</b><br>Alexandria is free of their control.';}
+   }else if(nearest.role==='merchant'){contracts[0].done=true;say('Merchant contract accepted: recover the missing cargo.');}
+   else{contracts[1].done=true;say('Blacksmith contract accepted: bring materials to the forge.');}
+   return true;
+ }
+ if(activeRegion==='Alexandria'&&Math.hypot(player.x-40,player.z+150)<5){
+   activeRegion='Rome';player.x=112;player.z=-12;player.angle=0;
+   mission.innerHTML='<b>CHAPTER II · ROME</b><br>Explore the Roman Forum and meet its citizens.';
+   say('Welcome to Rome. New contracts await.');return true;
+ }
+ if(activeRegion==='Rome'&&Math.hypot(player.x-112,player.z+150)<5){
+   activeRegion='Alexandria';player.x=0;player.z=-145;player.angle=0;
+   mission.innerHTML='<b>CHAPTER I · ALEXANDRIA</b><br>Return to the city of the five Greek leaders.';
+   say('You have returned to Alexandria.');return true;
+ }
+ return false;
+}
+
+function action(a){if(a==='interact'&&interactExpansion())return;if(a==='jump'&&player.jump===0){player.vy=5.5}if(a==='run'){running=true;clearTimeout(action.timer);action.timer=setTimeout(()=>running=false,850)}if(a==='interact'){const b=nearbyBuilding();if(b&&!player.climbing){player.climbing=true;player.climbY=Math.max(0,player.jump);player.vy=0;say('Climbing! Use ▲ to climb and ▼ to descend.');return}if(player.climbing){player.climbing=false;player.climbY=0;player.jump=0;say('You climbed down.');return}if(Math.hypot(player.x,player.z+23)<4){finished=true;mission.innerHTML='<b>CHAPTER I COMPLETE</b><br>You found the hidden viewpoint.';say('A new path opens beyond Alexandria.')}else say('Explore the main street and find the golden viewpoint.')}}
 document.querySelectorAll('[data-action]').forEach(el=>{el.addEventListener('pointerdown',e=>{e.preventDefault();action(el.dataset.action)})});
 const lookzone=document.getElementById('lookzone');let lookPointer=null,lastLook={x:0,y:0};lookzone.addEventListener('pointerdown',e=>{lookPointer=e.pointerId;lastLook={x:e.clientX,y:e.clientY};lookzone.setPointerCapture(lookPointer)});lookzone.addEventListener('pointermove',e=>{if(e.pointerId!==lookPointer)return;let dx=e.clientX-lastLook.x,dy=e.clientY-lastLook.y;lastLook={x:e.clientX,y:e.clientY};cameraYaw-=dx*.006;cameraPitch=Math.max(-.15,Math.min(.8,cameraPitch+dy*.0035))});function endLook(e){if(e.pointerId===lookPointer)lookPointer=null}lookzone.addEventListener('pointerup',endLook);lookzone.addEventListener('pointercancel',endLook);
 document.querySelectorAll('[data-dir]').forEach(el=>{const key=el.dataset.dir;el.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;try{el.setPointerCapture(e.pointerId)}catch(err){}},{passive:false});const stop=e=>{keys[key]=false};el.addEventListener('pointerup',stop);el.addEventListener('pointercancel',stop);el.addEventListener('lostpointercapture',stop)});addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;keys[e.key]=true;if(e.key===' '&&!e.repeat)action('jump');if(e.key==='e'&&!e.repeat)action('interact')});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;keys[e.key]=false});
