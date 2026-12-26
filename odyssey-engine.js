@@ -187,25 +187,25 @@ try {
     const bronze=actorMats.bronze, leather=actorMats.leather, linen=actorMats.linen;
     // Anatomical torso: tapered waist, broad chest and visible shoulder line.
     const torsoPts=[new THREE.Vector2(.19,0),new THREE.Vector2(.23,.12),new THREE.Vector2(.29,.38),new THREE.Vector2(.35,.66),new THREE.Vector2(.31,.84),new THREE.Vector2(.22,.94),new THREE.Vector2(.18,1.02)];
-    const torso=part(new THREE.LatheGeometry(torsoPts,24),tunicMat,0,.91,0);torso.scale.z=.78;
+    const torso=part(new THREE.LatheGeometry(torsoPts,64),tunicMat,0,.91,0);torso.scale.z=.78;
     ell(0,1.69,0,.32,.12,.205,tunicMat);
     ell(-.16,1.53,-.015,.18,.13,.17,skinMat);ell(.16,1.53,-.015,.18,.13,.17,skinMat);
     // Layered leather-and-bronze cuirass and waist belt.
-    const chest=part(new THREE.SphereGeometry(1,24,16),bronze,0,1.47,-.125);chest.scale.set(.29,.29,.105);
+    const chest=part(new THREE.SphereGeometry(1,48,32),bronze,0,1.47,-.125);chest.scale.set(.29,.29,.105);
     for(const side of [-1,1]){
       const pectoral=ell(side*.145,1.49,-.215,.135,.13,.035,actorMats.gold);
       const shoulder=ell(side*.355,1.56,0,.19,.16,.19,bronze);
-      const shoulderRim=part(new THREE.TorusGeometry(.145,.025,7,20),actorMats.gold,side*.36,1.57,-.045);shoulderRim.rotation.y=Math.PI/2;
+      const shoulderRim=part(new THREE.TorusGeometry(.145,.025,12,48),actorMats.gold,side*.36,1.57,-.045);shoulderRim.rotation.y=Math.PI/2;
     }
-    part(new THREE.CylinderGeometry(.275,.245,.12,24),leather,0,1.02,0);
-    part(new THREE.CylinderGeometry(.29,.29,.055,24),actorMats.gold,0,1.07,0);
+    part(new THREE.CylinderGeometry(.275,.245,.12,48),leather,0,1.02,0);
+    part(new THREE.CylinderGeometry(.29,.29,.055,48),actorMats.gold,0,1.07,0);
     // Layered linen chiton, pleats and embroidered hem.
     for(let side=-1;side<=1;side++){
-      const fold=part(new THREE.CapsuleGeometry(.018,.49,5,8),linen,side*.105,.78,-.185);
+      const fold=part(new THREE.CapsuleGeometry(.018,.49,10,24),linen,side*.105,.78,-.185);
       fold.scale.set(.72,1,.42);
     }
-    const hem=part(new THREE.CylinderGeometry(.258,.258,.045,32),actorMats.red,0,.535,0);hem.scale.z=.79;
-    const hemTrim=part(new THREE.TorusGeometry(.255,.012,6,32),actorMats.gold,0,.56,0);hemTrim.scale.z=.79;
+    const hem=part(new THREE.CylinderGeometry(.258,.258,.045,48),actorMats.red,0,.535,0);hem.scale.z=.79;
+    const hemTrim=part(new THREE.TorusGeometry(.255,.012,10,48),actorMats.gold,0,.56,0);hemTrim.scale.z=.79;
     // Cross-body leather baldric and decorated fastening.
     const strap=part(new THREE.BoxGeometry(.075,.83,.055),leather,-.17,1.46,-.205);strap.rotation.z=-.28;
     const strapEdge=part(new THREE.BoxGeometry(.018,.79,.012),actorMats.gold,-.205,1.46,-.238);strapEdge.rotation.z=-.28;
@@ -227,7 +227,7 @@ try {
     const headPart=(geo,material,x,y,z)=>part(geo,material,x,y,z,headDetails);
     const headEll=(x,y,z,sx,sy,sz,material)=>ell(x,y,z,sx,sy,sz,material,headDetails);
     // Neck, expressive face, ears, brows and hair visible below the helmet.
-    headPart(new THREE.CylinderGeometry(.105,.12,.19,18),skinMat,0,1.78,0);
+    headPart(new THREE.CylinderGeometry(.105,.12,.19,36),skinMat,0,1.78,0);
     headEll(0,1.99,-.005,.205,.255,.185,skinMat);
     for(const side of [-1,1]){
       headEll(side*.205,1.99,0,.047,.075,.055,skinMat);
@@ -236,57 +236,57 @@ try {
       const brow=headPart(new THREE.BoxGeometry(.078,.025,.024),actorMats.hair,side*.078,2.066,-.174);brow.rotation.z=side*-.08;
       headEll(side*.078,2.07,-.19,.043,.012,.014,actorMats.hair);
     }
-    const nose=headPart(new THREE.ConeGeometry(.043,.12,8),skinMat,0,1.985,-.205);nose.rotation.x=-.18;
+    const nose=headPart(new THREE.ConeGeometry(.043,.12,24),skinMat,0,1.985,-.205);nose.rotation.x=-.18;
     headPart(new THREE.BoxGeometry(.075,.018,.018),actorMats.hair,0,1.91,-.184);
     // Period-appropriate headwear is optional: civilians and the hero are bare-headed;
     // only designated guards wear the bronze Corinthian-style helmet.
     if(options.helmet){
-      headPart(new THREE.SphereGeometry(.218,28,18,0,Math.PI*2,0,Math.PI*.53),bronze,0,2.17,0);
-      const browBand=headPart(new THREE.TorusGeometry(.208,.028,8,28,Math.PI*1.12),actorMats.gold,0,2.12,-.01);browBand.rotation.z=Math.PI*.94;
+      headPart(new THREE.SphereGeometry(.218,48,32,0,Math.PI*2,0,Math.PI*.53),bronze,0,2.17,0);
+      const browBand=headPart(new THREE.TorusGeometry(.208,.028,12,48,Math.PI*1.12),actorMats.gold,0,2.12,-.01);browBand.rotation.z=Math.PI*.94;
       for(const side of [-1,1]){
         const shape=new THREE.Shape();shape.moveTo(0,.1);shape.lineTo(side*.12,-.02);shape.lineTo(side*.105,-.27);shape.lineTo(side*.025,-.20);shape.closePath();
         const guardMesh=headPart(new THREE.ShapeGeometry(shape),bronze,side*.12,2.02,-.01);guardMesh.rotation.y=side*.12;
         headEll(side*.17,1.93,.02,.035,.06,.035,actorMats.gold);
       }
       headPart(new THREE.BoxGeometry(.09,.12,.11),actorMats.gold,0,2.34,.01);
-      const plume=headPart(new THREE.SphereGeometry(.12,16,12),actorMats.red,0,2.48,.015);plume.scale.set(.55,1.7,1.8);
-      for(let i=-2;i<=2;i++){const feather=headPart(new THREE.CapsuleGeometry(.035,.28,4,8),actorMats.red,i*.045,2.55,.025);feather.rotation.z=i*.09;}
+      const plume=headPart(new THREE.SphereGeometry(.12,32,24),actorMats.red,0,2.48,.015);plume.scale.set(.55,1.7,1.8);
+      for(let i=-2;i<=2;i++){const feather=headPart(new THREE.CapsuleGeometry(.035,.28,10,24),actorMats.red,i*.045,2.55,.025);feather.rotation.z=i*.09;}
     } 
     if(options.hood){
       // Cloth cowl frames the face while leaving the eyes and nose visible.
       const hoodMat=options.hoodMaterial||actorMats.dark;
-      const crown=headPart(new THREE.SphereGeometry(.247,28,18,0,Math.PI*2,0,Math.PI*.66),hoodMat,0,2.12,.075);
+      const crown=headPart(new THREE.SphereGeometry(.247,48,32,0,Math.PI*2,0,Math.PI*.66),hoodMat,0,2.12,.075);
       crown.scale.set(1.04,1.02,1.08);
       for(const side of [-1,1]){
         const hoodShape=new THREE.Shape();
         hoodShape.moveTo(0,.12);hoodShape.quadraticCurveTo(side*.12,.08,side*.145,-.06);
         hoodShape.lineTo(side*.12,-.25);hoodShape.quadraticCurveTo(side*.055,-.20,0,-.12);hoodShape.closePath();
-        const flap=headPart(new THREE.ShapeGeometry(hoodShape,8),hoodMat,side*.16,2.12,-.015);
+        const flap=headPart(new THREE.ShapeGeometry(hoodShape,20),hoodMat,side*.16,2.12,-.015);
         flap.material.side=THREE.DoubleSide;
       }
-      const seam=headPart(new THREE.TorusGeometry(.205,.012,6,24,Math.PI),actorMats.gold,0,2.10,-.015);
+      const seam=headPart(new THREE.TorusGeometry(.205,.012,10,48,Math.PI),actorMats.gold,0,2.10,-.015);
       seam.rotation.z=Math.PI;
     }
     // Jointed arms with cloth upper sleeves, skin forearms, bronze bracers and hands.
     const arms=[],forearms=[],legs=[],calves=[];
     for(const side of [-1,1]){
       const arm=new THREE.Group();arm.position.set(side*.37,1.55,0);rig.add(arm);
-      part(new THREE.CapsuleGeometry(.115,.23,7,16),tunicMat,0,-.16,0,arm);
+      part(new THREE.CapsuleGeometry(.115,.23,14,32),tunicMat,0,-.16,0,arm);
       ell(0,-.31,0,.105,.105,.105,skinMat,arm);
       const fore=new THREE.Group();fore.position.set(0,-.34,0);arm.add(fore);
-      part(new THREE.CapsuleGeometry(.085,.24,7,16),skinMat,0,-.16,-.005,fore);
-      part(new THREE.CylinderGeometry(.11,.095,.15,18),bronze,0,-.13,0,fore);
-      part(new THREE.TorusGeometry(.10,.018,6,18),actorMats.gold,0,-.205,0,fore);
+      part(new THREE.CapsuleGeometry(.085,.24,14,32),skinMat,0,-.16,-.005,fore);
+      part(new THREE.CylinderGeometry(.11,.095,.15,36),bronze,0,-.13,0,fore);
+      part(new THREE.TorusGeometry(.10,.018,10,36),actorMats.gold,0,-.205,0,fore);
       ell(0,-.34,-.01,.075,.105,.075,skinMat,fore);
-      for(let f=0;f<3;f++)part(new THREE.CapsuleGeometry(.018,.055,3,6),skinMat,(f-1)*.035,-.405,-.035,fore);
+      for(let f=0;f<3;f++)part(new THREE.CapsuleGeometry(.018,.055,10,24),skinMat,(f-1)*.035,-.405,-.035,fore);
       arms.push(arm);forearms.push(fore);
       const leg=new THREE.Group();leg.position.set(side*.15,.98,0);rig.add(leg);
-      part(new THREE.CapsuleGeometry(.13,.31,8,16),tunicMat,0,-.19,0,leg);
+      part(new THREE.CapsuleGeometry(.13,.31,16,32),tunicMat,0,-.19,0,leg);
       ell(0,-.36,0,.12,.12,.12,skinMat,leg);
       const calf=new THREE.Group();calf.position.set(0,-.38,0);leg.add(calf);
-      part(new THREE.CapsuleGeometry(.105,.31,8,16),skinMat,0,-.18,0,calf);
-      part(new THREE.CylinderGeometry(.135,.12,.19,18),bronze,0,-.23,0,calf);
-      part(new THREE.TorusGeometry(.125,.018,6,18),actorMats.gold,0,-.31,0,calf);
+      part(new THREE.CapsuleGeometry(.105,.31,16,32),skinMat,0,-.18,0,calf);
+      part(new THREE.CylinderGeometry(.135,.12,.19,36),bronze,0,-.23,0,calf);
+      part(new THREE.TorusGeometry(.125,.018,10,36),actorMats.gold,0,-.31,0,calf);
       // Sandal foot with crossed leather straps.
       part(new THREE.BoxGeometry(.19,.09,.32),leather,0,-.39,-.075,calf);
       for(let n=0;n<2;n++){const strap=part(new THREE.BoxGeometry(.20,.035,.045),actorMats.gold,0,-.34,-.16+n*.11,calf);strap.rotation.y=.16;}
@@ -296,8 +296,8 @@ try {
     const capePivot=new THREE.Group();capePivot.position.set(0,1.66,.12);rig.add(capePivot);
     const capeMat=options.cape||actorMats.red;
     const capeShape=new THREE.Shape();capeShape.moveTo(-.23,0);capeShape.quadraticCurveTo(0,-.08,.23,0);capeShape.lineTo(.36,-.53);capeShape.lineTo(.29,-1.08);capeShape.lineTo(.08,-.99);capeShape.lineTo(-.06,-1.1);capeShape.lineTo(-.29,-1.02);capeShape.lineTo(-.36,-.53);capeShape.closePath();
-    const cape=part(new THREE.ShapeGeometry(capeShape,8),capeMat,0,0,0,capePivot);cape.material.side=THREE.DoubleSide;
-    const capeEdge=part(new THREE.TorusGeometry(.29,.018,5,24,Math.PI),actorMats.gold,0,-.98,0,capePivot);capeEdge.rotation.z=Math.PI;
+    const cape=part(new THREE.ShapeGeometry(capeShape,20),capeMat,0,0,0,capePivot);cape.material.side=THREE.DoubleSide;
+    const capeEdge=part(new THREE.TorusGeometry(.29,.018,10,48,Math.PI),actorMats.gold,0,-.98,0,capePivot);capeEdge.rotation.z=Math.PI;
     ell(-.22,1.62,-.02,.07,.07,.07,actorMats.gold);ell(.22,1.62,-.02,.07,.07,.07,actorMats.gold);
     rootActor.scale.setScalar(scale);
     return {root:rootActor,rig,arms,forearms,legs,calves,capePivot,headPivot,phase:0,walking:!!options.walking};
